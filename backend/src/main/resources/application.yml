@@ -1,0 +1,40 @@
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: live-campus
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/livecampus;AUTO_SERVER=TRUE}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  # To send real emails set SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME,
+  # SPRING_MAIL_PASSWORD (and SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true,
+  # SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true) as environment variables.
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  # Must be at least 32 characters. Set JWT_SECRET in production.
+  jwt-secret: ${JWT_SECRET:}
+  jwt-ttl-minutes: 10080
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  mail-from: ${MAIL_FROM:no-reply@livecampus.local}
+  # Comma separated. Empty means any email domain is accepted, e.g. "amrita.edu,am.students.amrita.edu".
+  allowed-email-domains: ${ALLOWED_EMAIL_DOMAINS:}
+  # Comma separated emails that become ADMIN on sign-up. The very first account is always ADMIN.
+  admin-emails: ${ADMIN_EMAILS:}
+  # Exposes sent emails (with verification links) at /api/dev/outbox. Development only.
+  dev-outbox-enabled: false

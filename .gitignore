@@ -1,0 +1,19 @@
+# build output
+backend/target/
+frontend/dist/
+node_modules/
+
+# local database and secrets
+backend/data/
+*.mv.db
+*.trace.db
+.env
+.env.*
+!.env.example
+
+# editors / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log

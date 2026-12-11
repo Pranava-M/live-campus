@@ -1,0 +1,71 @@
+package com.livecampus;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.livecampus.service.MailService;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+abstract class AbstractApiTest {
+    @Autowired
+    protected MockMvc mvc;
+    @Autowired
+    protected ObjectMapper json;
+    @Autowired
+    protected MailService mail;
+
+    protected String body(Object o) throws Exception {
+        return json.writeValueAsString(o);
+    }
+
+    protected String uniqueEmail() {
+        return "u" + UUID.randomUUID().toString().substring(0, 8) + "@test.dev";
+    }
+
+    protected String verificationToken(String email) {
+        String text = mail.outboxFor(email).get(0).body();
+        Matcher m = Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(text);
+        if (!m.find()) {
+            throw new AssertionError("No verification link in email: " + text);
+        }
+        return m.group(1);
+    }
+
+    /** Registers, verifies and returns a JWT for the account. */
+    protected String signUp(String email) throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("name", "Test User", "email", email, "password", "password123"))))
+                .andExpect(status().isCreated());
+        String res = mvc.perform(post("/api/auth/verify").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("token", verificationToken(email)))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode node = json.readTree(res);
+        return node.get("token").asText();
+    }
+
+    protected String admin() throws Exception {
+        // The admin account is shared by every test in the context, so sign up once and log in afterwards.
+        var login = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("email", "admin@test.dev", "password", "password123"))))
+                .andReturn().getResponse();
+        if (login.getStatus() == 200) {
+            return json.readTree(login.getContentAsString()).get("token").asText();
+        }
+        return signUp("admin@test.dev");
+    }
+}
