@@ -12,7 +12,15 @@ $MavenVersion = "3.9.11"
 
 function Get-JavaMajor($javaExe) {
     # "java -version" prints to stderr, e.g. 'openjdk version "21.0.5" 2024-10-15'.
-    $text = (& $javaExe -version 2>&1 | Out-String)
+    # Windows PowerShell 5 turns redirected stderr into error records, which "Stop" would treat
+    # as a failure, so relax that just for this call and read the lines as plain text.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $text = (& $javaExe -version 2>&1 | ForEach-Object { "$_" }) -join "`n"
+    } finally {
+        $ErrorActionPreference = $previous
+    }
     if ($text -match 'version "(1\.)?(\d+)') { return [int]$Matches[2] }
     return 0
 }
@@ -111,6 +119,8 @@ Write-Host "Maven: $maven"
 Write-Host "Starting the backend on http://localhost:8090 ..."
 
 Set-Location $backend
+# Maven and the app log to stderr too; never let that stop this script.
+$ErrorActionPreference = "Continue"
 if (-not $MavenArgs -or $MavenArgs.Count -eq 0) {
     $MavenArgs = @("-Dspring-boot.run.profiles=dev", "spring-boot:run")
 }
