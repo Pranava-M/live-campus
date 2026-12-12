@@ -2,12 +2,8 @@ package com.livecampus.config;
 
 import java.util.ArrayList;
 import java.util.List;
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@Getter
-@Setter
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
     private String jwtSecret = "";
@@ -23,8 +19,6 @@ public class AppProperties {
     private RateLimit rateLimit = new RateLimit();
 
     /** Attempts allowed per window, counted per network address (and per account where it applies). */
-    @Getter
-    @Setter
     public static class RateLimit {
         /** Sign-in attempts per address and username, per 15 minutes. */
         private int loginMax = 10;
@@ -34,5 +28,117 @@ public class AppProperties {
         private int mailMax = 5;
         /** Location updates per shuttle, per minute. */
         private int shuttleUpdatesPerMinute = 60;
+
+        public int getLoginMax() {
+            return loginMax;
+        }
+
+        public void setLoginMax(int loginMax) {
+            this.loginMax = loginMax;
+        }
+
+        public int getRegisterMax() {
+            return registerMax;
+        }
+
+        public void setRegisterMax(int registerMax) {
+            this.registerMax = registerMax;
+        }
+
+        public int getMailMax() {
+            return mailMax;
+        }
+
+        public void setMailMax(int mailMax) {
+            this.mailMax = mailMax;
+        }
+
+        public int getShuttleUpdatesPerMinute() {
+            return shuttleUpdatesPerMinute;
+        }
+
+        public void setShuttleUpdatesPerMinute(int shuttleUpdatesPerMinute) {
+            this.shuttleUpdatesPerMinute = shuttleUpdatesPerMinute;
+        }
+    }
+
+    public String getJwtSecret() {
+        return jwtSecret;
+    }
+
+    public void setJwtSecret(String jwtSecret) {
+        this.jwtSecret = jwtSecret;
+    }
+
+    public long getJwtTtlMinutes() {
+        return jwtTtlMinutes;
+    }
+
+    public void setJwtTtlMinutes(long jwtTtlMinutes) {
+        this.jwtTtlMinutes = jwtTtlMinutes;
+    }
+
+    public String getFrontendUrl() {
+        return frontendUrl;
+    }
+
+    public void setFrontendUrl(String frontendUrl) {
+        this.frontendUrl = frontendUrl;
+    }
+
+    public List<String> getCorsOrigins() {
+        return corsOrigins;
+    }
+
+    public void setCorsOrigins(List<String> corsOrigins) {
+        this.corsOrigins = corsOrigins;
+    }
+
+    public String getMailFrom() {
+        return mailFrom;
+    }
+
+    public void setMailFrom(String mailFrom) {
+        this.mailFrom = mailFrom;
+    }
+
+    public List<String> getAllowedEmailDomains() {
+        return allowedEmailDomains;
+    }
+
+    public void setAllowedEmailDomains(List<String> allowedEmailDomains) {
+        this.allowedEmailDomains = allowedEmailDomains;
+    }
+
+    public List<String> getAdminEmails() {
+        return adminEmails;
+    }
+
+    public void setAdminEmails(List<String> adminEmails) {
+        this.adminEmails = adminEmails;
+    }
+
+    public boolean isDevOutboxEnabled() {
+        return devOutboxEnabled;
+    }
+
+    public void setDevOutboxEnabled(boolean devOutboxEnabled) {
+        this.devOutboxEnabled = devOutboxEnabled;
+    }
+
+    public String getUploadDir() {
+        return uploadDir;
+    }
+
+    public void setUploadDir(String uploadDir) {
+        this.uploadDir = uploadDir;
+    }
+
+    public RateLimit getRateLimit() {
+        return rateLimit;
+    }
+
+    public void setRateLimit(RateLimit rateLimit) {
+        this.rateLimit = rateLimit;
     }
 }
