@@ -28,6 +28,18 @@ export function setToken(next: string | null) {
   }
 }
 
+export const SERVER_DOWN_MESSAGE =
+  "Can't reach the Live Campus server. Make sure the backend is running, then try again.";
+
+/**
+ * True when the reply didn't come from our backend at all: the dev proxy or a gateway answers
+ * 500, 502, 503 or 504 with no JSON body when the backend is stopped or still starting.
+ */
+export function isServerDown(status: number, body: unknown): boolean {
+  const fromBackend = typeof body === "object" && body !== null && "code" in body;
+  return !fromBackend && (status === 500 || status === 502 || status === 503 || status === 504);
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -59,7 +71,7 @@ export async function api<T>(path: string, { method = "GET", body, auth = true }
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, "NETWORK", "Can't reach the server. Check that the backend is running and try again.");
+    throw new ApiError(0, "NETWORK", SERVER_DOWN_MESSAGE);
   }
 
   if (res.status === 204) return undefined as T;
@@ -73,6 +85,7 @@ export async function api<T>(path: string, { method = "GET", body, auth = true }
   }
 
   if (!res.ok) {
+    if (isServerDown(res.status, data)) throw new ApiError(res.status, "SERVER_DOWN", SERVER_DOWN_MESSAGE);
     const err = (data ?? {}) as { code?: string; message?: string; fields?: Record<string, string> };
     if (res.status === 401 && auth && token && onUnauthorized) onUnauthorized();
     throw new ApiError(
@@ -95,7 +108,7 @@ export async function apiUpload<T>(path: string, file: File, field = "file"): Pr
   try {
     res = await fetch(BASE + path, { method: "POST", headers, body: form });
   } catch {
-    throw new ApiError(0, "NETWORK", "Can't reach the server. Check that the backend is running and try again.");
+    throw new ApiError(0, "NETWORK", SERVER_DOWN_MESSAGE);
   }
   const text = await res.text();
   let data: unknown;
@@ -105,6 +118,7 @@ export async function apiUpload<T>(path: string, file: File, field = "file"): Pr
     data = undefined;
   }
   if (!res.ok) {
+    if (isServerDown(res.status, data)) throw new ApiError(res.status, "SERVER_DOWN", SERVER_DOWN_MESSAGE);
     const err = (data ?? {}) as { code?: string; message?: string };
     throw new ApiError(res.status, err.code ?? "ERROR", err.message ?? "The upload didn't work. Try again.");
   }
