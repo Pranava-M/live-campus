@@ -12,11 +12,18 @@ describe("gaugeFill", () => {
     expect(gaugeFill(null, 4)).toBe(20);
     expect(gaugeFill(null, 50)).toBe(100);
   });
+  it("stays empty without a recent camera count", () => {
+    expect(gaugeFill(null, null)).toBe(0);
+  });
 });
 
 describe("Gauge", () => {
   it("describes the level and count for screen readers", () => {
-    render(<Gauge level="BUSY" percent={80} count={32} />);
-    expect(screen.getByRole("img")).toHaveAccessibleName("Busy, 32 checked in");
+    render(<Gauge level="BUSY" percent={80} people={32} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("Busy, 32 people");
+  });
+  it("says when there is no camera data", () => {
+    render(<Gauge level="NO_DATA" percent={null} people={null} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("No camera data");
   });
 });

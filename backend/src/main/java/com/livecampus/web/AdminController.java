@@ -4,14 +4,15 @@ import com.livecampus.domain.CampusEvent;
 import com.livecampus.domain.Place;
 import com.livecampus.domain.User;
 import com.livecampus.repo.CampusEventRepository;
-import com.livecampus.repo.CheckInRepository;
 import com.livecampus.repo.PlaceRepository;
 import com.livecampus.service.PlaceService;
 import com.livecampus.web.Dtos.AdminPlace;
+import com.livecampus.web.Dtos.CameraKeyResponse;
 import com.livecampus.web.Dtos.EventDto;
 import com.livecampus.web.Dtos.EventRequest;
 import com.livecampus.web.Dtos.PlaceRequest;
 import jakarta.validation.Valid;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,55 +33,56 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin")
 public class AdminController {
     private final PlaceRepository places;
-    private final CheckInRepository checkIns;
     private final CampusEventRepository events;
     private final PlaceService placeService;
 
-    public AdminController(PlaceRepository places, CheckInRepository checkIns, CampusEventRepository events,
+    public AdminController(PlaceRepository places, CampusEventRepository events,
                            PlaceService placeService) {
         this.places = places;
-        this.checkIns = checkIns;
         this.events = events;
         this.placeService = placeService;
     }
 
     @GetMapping("/places")
     public List<AdminPlace> listPlaces() {
-        return places.findAllByOrderByNameAsc().stream().map(AdminPlace::from).toList();
+        Instant now = Instant.now();
+        return places.findAllByOrderByNameAsc().stream().map(p -> AdminPlace.from(p, now)).toList();
     }
 
+    /** Creates the place and its camera key. The key is in this response only; copy it into the camera counter. */
     @PostMapping("/places")
     @ResponseStatus(HttpStatus.CREATED)
-    public AdminPlace createPlace(@Valid @RequestBody PlaceRequest req) {
+    public CameraKeyResponse createPlace(@Valid @RequestBody PlaceRequest req) {
         Place p = new Place();
         apply(p, req);
-        p.setQrCode(PlaceService.newQrCode());
-        AdminPlace saved = AdminPlace.from(places.save(p));
+        String key = PlaceService.newCameraKey();
+        p.setCameraKeyHash(PlaceService.hashKey(key));
+        CameraKeyResponse res = new CameraKeyResponse(AdminPlace.from(places.save(p), Instant.now()), key);
         placeService.broadcast();
-        return saved;
+        return res;
     }
 
     @PutMapping("/places/{id}")
     public AdminPlace updatePlace(@PathVariable Long id, @Valid @RequestBody PlaceRequest req) {
         Place p = places.findById(id).orElseThrow(() -> ApiException.notFound("Place"));
         apply(p, req);
-        AdminPlace saved = AdminPlace.from(places.save(p));
+        AdminPlace saved = AdminPlace.from(places.save(p), Instant.now());
         placeService.broadcast();
         return saved;
     }
 
-    @PostMapping("/places/{id}/regenerate-qr")
-    public AdminPlace regenerateQr(@PathVariable Long id) {
+    /** Makes a new camera key. The old key stops working at once. */
+    @PostMapping("/places/{id}/camera-key")
+    public CameraKeyResponse newCameraKey(@PathVariable Long id) {
         Place p = places.findById(id).orElseThrow(() -> ApiException.notFound("Place"));
-        p.setQrCode(PlaceService.newQrCode());
-        return AdminPlace.from(places.save(p));
+        String key = PlaceService.newCameraKey();
+        p.setCameraKeyHash(PlaceService.hashKey(key));
+        return new CameraKeyResponse(AdminPlace.from(places.save(p), Instant.now()), key);
     }
 
     @DeleteMapping("/places/{id}")
-    @Transactional
     public ResponseEntity<Void> deletePlace(@PathVariable Long id) {
         Place p = places.findById(id).orElseThrow(() -> ApiException.notFound("Place"));
-        checkIns.deleteByPlace(p);
         places.delete(p);
         placeService.broadcast();
         return ResponseEntity.noContent().build();
@@ -110,7 +112,6 @@ public class AdminController {
         p.setType(req.type());
         p.setLocation(req.location());
         p.setCapacity(req.capacity());
-        p.setTtlMinutes(req.ttlMinutes() != null ? req.ttlMinutes() : PlaceService.defaultTtlMinutes(req.type()));
         p.setActive(req.active() == null || req.active());
     }
 }

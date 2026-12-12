@@ -7,7 +7,12 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import java.time.Instant;
 
+/**
+ * A place with a CCTV camera. Its crowd number comes only from the camera counter program,
+ * which proves which place it is with the place's secret camera key.
+ */
 @Entity
 public class Place {
     @Id
@@ -23,18 +28,21 @@ public class Place {
 
     private String location;
 
-    /** Optional. Without a capacity only the number of check-ins is shown. */
+    /** Optional. Without a capacity only the number of people is shown. */
     private Integer capacity;
-
-    /** How long a check-in stays valid before it fades out automatically. */
-    @Column(nullable = false)
-    private int ttlMinutes = 45;
 
     @Column(nullable = false)
     private boolean active = true;
 
-    @Column(nullable = false, unique = true)
-    private String qrCode;
+    /** SHA-256 of the camera key. The key itself is shown to the admin once and never stored. */
+    @Column(unique = true)
+    private String cameraKeyHash;
+
+    /** People the camera saw in its latest count. */
+    private Integer peopleCount;
+
+    /** When the camera sent that count. */
+    private Instant countAt;
 
     public Long getId() {
         return id;
@@ -76,14 +84,6 @@ public class Place {
         this.capacity = capacity;
     }
 
-    public int getTtlMinutes() {
-        return ttlMinutes;
-    }
-
-    public void setTtlMinutes(int ttlMinutes) {
-        this.ttlMinutes = ttlMinutes;
-    }
-
     public boolean isActive() {
         return active;
     }
@@ -92,11 +92,27 @@ public class Place {
         this.active = active;
     }
 
-    public String getQrCode() {
-        return qrCode;
+    public String getCameraKeyHash() {
+        return cameraKeyHash;
     }
 
-    public void setQrCode(String qrCode) {
-        this.qrCode = qrCode;
+    public void setCameraKeyHash(String cameraKeyHash) {
+        this.cameraKeyHash = cameraKeyHash;
+    }
+
+    public Integer getPeopleCount() {
+        return peopleCount;
+    }
+
+    public void setPeopleCount(Integer peopleCount) {
+        this.peopleCount = peopleCount;
+    }
+
+    public Instant getCountAt() {
+        return countAt;
+    }
+
+    public void setCountAt(Instant countAt) {
+        this.countAt = countAt;
     }
 }

@@ -73,34 +73,39 @@ public final class Dtos {
     public record DeleteAccountRequest(@NotBlank String password) {}
 
     // ---- places ----
+    /** live is false when the camera hasn't reported in the last 2 minutes; people is then null. */
     public record PlaceStatus(
             Long id,
             String name,
             PlaceType type,
             String location,
             Integer capacity,
-            int ttlMinutes,
-            int checkedIn,
+            boolean live,
+            Integer people,
             String level,
-            Integer percent) {}
+            Integer percent,
+            Instant countAt) {}
 
-    public record CheckInInfo(PlaceStatus place, Instant checkedInAt, Instant expiresAt) {}
+    public record CameraCountRequest(@NotNull @Min(0) @Max(100000) Integer people) {}
 
     public record AdminPlace(
-            Long id, String name, PlaceType type, String location, Integer capacity, int ttlMinutes, boolean active,
-            String qrCode) {
-        public static AdminPlace from(Place p) {
+            Long id, String name, PlaceType type, String location, Integer capacity, boolean active,
+            boolean hasCamera, boolean live, Integer people, Instant countAt) {
+        public static AdminPlace from(Place p, Instant now) {
+            PlaceStatus st = com.livecampus.service.PlaceService.status(p, now);
             return new AdminPlace(p.getId(), p.getName(), p.getType(), p.getLocation(), p.getCapacity(),
-                    p.getTtlMinutes(), p.isActive(), p.getQrCode());
+                    p.isActive(), p.getCameraKeyHash() != null, st.live(), st.people(), st.countAt());
         }
     }
+
+    /** The camera key is only ever shown in this response, right after it is created. */
+    public record CameraKeyResponse(AdminPlace place, String cameraKey) {}
 
     public record PlaceRequest(
             @NotBlank @Size(max = 100) String name,
             @NotNull PlaceType type,
             @Size(max = 160) String location,
             @Min(1) @Max(100000) Integer capacity,
-            @Min(5) @Max(480) Integer ttlMinutes,
             Boolean active) {}
 
     // ---- lost & found ----

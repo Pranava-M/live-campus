@@ -31,7 +31,7 @@ describe("filters and levels", () => {
     expect(matchesFilter("OTHER", "ALL")).toBe(true);
   });
   it("has a label and colour for every level the server can send", () => {
-    for (const level of ["EMPTY", "LOW", "MODERATE", "BUSY", "FULL", "ACTIVE"] as const) {
+    for (const level of ["NO_DATA", "EMPTY", "LOW", "MODERATE", "BUSY", "FULL", "ACTIVE"] as const) {
       expect(LEVELS[level].label).not.toBe("");
       expect(LEVELS[level].cssVar.startsWith("--")).toBe(true);
     }

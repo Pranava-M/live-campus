@@ -242,7 +242,7 @@ function AccountTab() {
       <section className="rounded-tile border border-danger/40 p-5">
         <h2 className="text-2xl font-semibold">Delete account</h2>
         <p className="mb-4 mt-1 text-muted">
-          This removes your profile, your check-ins and your lost and found posts. It can't be undone.
+          This removes your profile and sign-in. It can't be undone.
         </p>
         <button className="btn-danger" onClick={() => setConfirmOpen(true)}>
           Delete my account
