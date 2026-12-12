@@ -52,6 +52,24 @@
       "group": { "kind": "build", "isDefault": true }
     },
     {
+      "label": "Camera counter: run",
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/run-camera.ps1"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "group": "live-campus" }
+    },
+    {
+      "label": "Camera counter: test one frame",
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/run-camera.ps1", "--once"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
       "label": "Backend: test",
       "type": "process",
       "command": "powershell",

@@ -37,6 +37,23 @@ Nothing is invented. A fresh install has no places and no numbers. Every count o
 
 3. Every open page updates at once. A wrong key gets `401`, and each key is rate limited.
 
+## Running the camera counter
+
+The counter lives in `camera-agent/`. Run it on a computer that can reach the CCTV cameras, which usually means one on the campus network.
+
+1. Start it once with `powershell -ExecutionPolicy Bypass -File scripts\run-camera.ps1` (or the VS Code task **Camera counter: run**). The first time, it creates `camera-agent\cameras.json` and stops.
+2. Fill in `cameras.json`: the Live Campus address, and for each camera its stream address (`rtsp://user:password@camera-ip:554/...`, or `0` for a webcam) and its camera key. This file is git-ignored, so stream passwords never reach GitHub.
+3. Run it again. The first run installs Python packages (about 1 GB) and downloads the YOLO model.
+
+Useful options:
+
+- `--once` counts one frame per camera and prints the count without sending it. Use it to check a camera's position.
+- `--preview` opens a local window with a box around each person it found.
+
+Privacy: frames stay in memory and are never written to disk or sent anywhere. Only the number is sent. Get the college's written permission before connecting to its cameras.
+
+The detector is [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), licensed AGPL-3.0. That's fine for a college project; a commercial deployment would need their licence or a different model.
+
 ## Who can do what
 
 | | Student | Admin |

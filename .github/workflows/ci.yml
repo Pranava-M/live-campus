@@ -41,6 +41,21 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  camera-agent:
+    name: Camera counter (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: camera-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Tests (fake camera and detector, no model download)
+        run: python -m pytest -q tests
+
   e2e:
     name: End-to-end (real backend + browser)
     runs-on: ubuntu-latest
