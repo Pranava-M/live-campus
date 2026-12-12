@@ -251,7 +251,7 @@ function QrModal({ place, onClose, onChanged }: { place: AdminPlace | null; onCl
             onChange={(e) => updateBase(e.target.value)}
             hint={
               isLocal
-                ? "This address only works on this computer. Use your network address (for example http://192.168.1.20:5173) or your deployed site so phones can open it."
+                ? "This address only works on this computer. Use your network address (for example http://192.168.1.20:5180) or your deployed site so phones can open it."
                 : "Students' phones open this address when they scan."
             }
           />

@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class AppProperties {
     private String jwtSecret = "";
     private long jwtTtlMinutes = 10080;
-    private String frontendUrl = "http://localhost:5173";
+    private String frontendUrl = "http://localhost:5180";
     private List<String> corsOrigins = new ArrayList<>();
     private String mailFrom = "no-reply@livecampus.local";
     private List<String> allowedEmailDomains = new ArrayList<>();

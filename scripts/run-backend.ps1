@@ -1,4 +1,4 @@
-# Starts the Live Campus backend on http://localhost:8080 (dev profile).
+# Starts the Live Campus backend on http://localhost:8090 (dev profile).
 # Finds Java and Maven by itself, so neither has to be on PATH.
 # Works in Windows PowerShell 5 (no "&&" anywhere).
 #   Usage:  powershell -ExecutionPolicy Bypass -File scripts\run-backend.ps1 [extra Maven arguments]
@@ -108,7 +108,7 @@ if (-not $maven) { $maven = Install-Maven }
 
 Write-Host "Java:  $jdk (Java $major)"
 Write-Host "Maven: $maven"
-Write-Host "Starting the backend on http://localhost:8080 ..."
+Write-Host "Starting the backend on http://localhost:8090 ..."
 
 Set-Location $backend
 if (-not $MavenArgs -or $MavenArgs.Count -eq 0) {

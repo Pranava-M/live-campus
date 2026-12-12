@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8090}
   error:
     include-message: never
     include-stacktrace: never
@@ -33,8 +33,8 @@ app:
   # Must be at least 32 characters. Set JWT_SECRET in production.
   jwt-secret: ${JWT_SECRET:}
   jwt-ttl-minutes: 10080
-  frontend-url: ${FRONTEND_URL:http://localhost:5173}
-  cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  frontend-url: ${FRONTEND_URL:http://localhost:5180}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5180,http://127.0.0.1:5180}
   mail-from: ${MAIL_FROM:no-reply@livecampus.local}
   # Comma separated. Empty means any email domain is accepted, e.g. "amrita.edu,am.students.amrita.edu".
   allowed-email-domains: ${ALLOWED_EMAIL_DOMAINS:}
