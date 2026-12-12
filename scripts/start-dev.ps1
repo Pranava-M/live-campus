@@ -12,8 +12,6 @@ function Test-Tool($name, $hint) {
     }
 }
 
-Test-Tool "java" "Install JDK 17 or newer (https://adoptium.net)."
-Test-Tool "mvn"  "Install Apache Maven 3.9+ (https://maven.apache.org/download.cgi) and add it to PATH."
 Test-Tool "node" "Install Node.js 20 or newer (https://nodejs.org)."
 Test-Tool "npm"  "Install Node.js 20 or newer (https://nodejs.org)."
 
@@ -28,9 +26,10 @@ if (-not (Test-Path (Join-Path $frontend "node_modules"))) {
 }
 
 Write-Host "Starting backend on http://localhost:8080 ..."
+# run-backend.ps1 finds Java and Maven itself, so neither has to be on PATH.
+$runBackend = Join-Path $PSScriptRoot "run-backend.ps1"
 Start-Process powershell -ArgumentList @(
-    "-NoExit", "-Command",
-    "Set-Location '$backend'; mvn `"-Dspring-boot.run.profiles=dev`" spring-boot:run"
+    "-NoExit", "-ExecutionPolicy", "Bypass", "-File", "`"$runBackend`""
 )
 
 Write-Host "Starting frontend on http://localhost:5173 ..."

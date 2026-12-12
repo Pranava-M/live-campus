@@ -3,17 +3,17 @@
   "tasks": [
     {
       "label": "Backend: run (dev profile)",
-      "type": "shell",
-      "command": "mvn",
-      "args": ["\"-Dspring-boot.run.profiles=dev\"", "spring-boot:run"],
-      "options": { "cwd": "${workspaceFolder}/backend" },
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/run-backend.ps1"],
+      "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "problemMatcher": {
         "owner": "spring-boot",
         "pattern": { "regexp": "^$" },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Scanning for projects",
+          "beginsPattern": "Starting the backend",
           "endsPattern": "Started LiveCampusApplication"
         }
       },
@@ -53,10 +53,10 @@
     },
     {
       "label": "Backend: test",
-      "type": "shell",
-      "command": "mvn",
-      "args": ["-B", "verify"],
-      "options": { "cwd": "${workspaceFolder}/backend" },
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/run-backend.ps1", "-B", "verify"],
+      "options": { "cwd": "${workspaceFolder}" },
       "group": "test",
       "problemMatcher": []
     },
