@@ -4,6 +4,7 @@ import com.livecampus.domain.User;
 import com.livecampus.repo.CampusEventRepository;
 import com.livecampus.repo.CheckInRepository;
 import com.livecampus.repo.LostItemRepository;
+import com.livecampus.repo.PasswordResetTokenRepository;
 import com.livecampus.repo.UserRepository;
 import com.livecampus.repo.VerificationTokenRepository;
 import com.livecampus.web.ApiException;
@@ -22,16 +23,18 @@ public class AccountService {
     private final LostItemRepository lostItems;
     private final CampusEventRepository events;
     private final VerificationTokenRepository tokens;
+    private final PasswordResetTokenRepository resetTokens;
 
     public AccountService(UserRepository users, PasswordEncoder encoder, CheckInRepository checkIns,
                           LostItemRepository lostItems, CampusEventRepository events,
-                          VerificationTokenRepository tokens) {
+                          VerificationTokenRepository tokens, PasswordResetTokenRepository resetTokens) {
         this.users = users;
         this.encoder = encoder;
         this.checkIns = checkIns;
         this.lostItems = lostItems;
         this.events = events;
         this.tokens = tokens;
+        this.resetTokens = resetTokens;
     }
 
     @Transactional
@@ -60,9 +63,10 @@ public class AccountService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_PASSWORD", "Password is incorrect");
         }
         checkIns.deleteByUser(u);
-        lostItems.deleteByReporter(u);
+        lostItems.detachReporter(u);
         events.detachCreator(u);
         tokens.deleteByUser(u);
+        resetTokens.deleteByUser(u);
         users.delete(u);
     }
 

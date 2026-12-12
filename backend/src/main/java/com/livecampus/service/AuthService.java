@@ -1,9 +1,11 @@
 package com.livecampus.service;
 
 import com.livecampus.config.AppProperties;
+import com.livecampus.domain.PasswordResetToken;
 import com.livecampus.domain.Role;
 import com.livecampus.domain.User;
 import com.livecampus.domain.VerificationToken;
+import com.livecampus.repo.PasswordResetTokenRepository;
 import com.livecampus.repo.UserRepository;
 import com.livecampus.repo.VerificationTokenRepository;
 import com.livecampus.security.JwtService;
@@ -19,6 +21,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,20 +29,24 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
-    private static final Duration TOKEN_TTL = Duration.ofHours(24);
+    private static final Duration VERIFY_TTL = Duration.ofHours(24);
+    private static final Duration RESET_TTL = Duration.ofHours(1);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository users;
     private final VerificationTokenRepository tokens;
+    private final PasswordResetTokenRepository resetTokens;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final MailService mail;
     private final AppProperties props;
 
-    public AuthService(UserRepository users, VerificationTokenRepository tokens, PasswordEncoder encoder,
+    public AuthService(UserRepository users, VerificationTokenRepository tokens,
+                       PasswordResetTokenRepository resetTokens, PasswordEncoder encoder,
                        JwtService jwt, MailService mail, AppProperties props) {
         this.users = users;
         this.tokens = tokens;
+        this.resetTokens = resetTokens;
         this.encoder = encoder;
         this.jwt = jwt;
         this.mail = mail;
@@ -88,10 +95,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse login(String username, String password) {
-        String name = username.trim();
-        var found = name.contains("@") ? users.findByEmailIgnoreCase(normalize(name))
-                : users.findByRollNumber(normalizeRoll(name));
-        User user = found
+        User user = findByUsername(username)
                 .filter(u -> encoder.matches(password, u.getPasswordHash()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS",
                         "Incorrect username or password"));
@@ -108,15 +112,60 @@ public class AuthService {
         users.findByEmailIgnoreCase(normalize(rawEmail)).filter(u -> !u.isEmailVerified()).ifPresent(this::sendVerification);
     }
 
+    /** Emails a reset link if the account exists. Silent otherwise, so accounts cannot be discovered. */
+    @Transactional
+    public void requestPasswordReset(String username) {
+        findByUsername(username).ifPresent(user -> {
+            resetTokens.deleteByUser(user);
+            String raw = newToken();
+            PasswordResetToken t = new PasswordResetToken();
+            t.setUser(user);
+            t.setTokenHash(hash(raw));
+            t.setExpiresAt(Instant.now().plus(RESET_TTL));
+            resetTokens.save(t);
+            String link = props.getFrontendUrl() + "/reset-password?token=" + raw;
+            mail.send(user.getEmail(), "Reset your Live Campus password",
+                    "Hi " + user.getName() + ",\n\nSomeone asked to reset the password for your Live Campus account.\n"
+                            + "Choose a new password here:\n" + link
+                            + "\n\nThis link works once and expires in 1 hour. If it wasn't you, ignore this email: "
+                            + "your password stays the same.\n");
+        });
+    }
+
+    /** Sets a new password and signs the user in. Opening the emailed link also proves the email is theirs. */
+    @Transactional
+    public AuthResponse resetPassword(String rawToken, String newPassword) {
+        PasswordResetToken token = resetTokens.findByTokenHash(hash(rawToken))
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TOKEN",
+                        "This reset link is invalid or was already used"));
+        User user = token.getUser();
+        if (token.getExpiresAt().isBefore(Instant.now())) {
+            resetTokens.deleteByUser(user);
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TOKEN_EXPIRED",
+                    "This reset link has expired. Ask for a new one.");
+        }
+        user.setPasswordHash(encoder.encode(newPassword));
+        user.setEmailVerified(true);
+        users.save(user);
+        resetTokens.deleteByUser(user);
+        tokens.deleteByUser(user);
+        return new AuthResponse(jwt.generate(user), UserDto.from(user));
+    }
+
+    /** A roll number or an email address. */
+    public Optional<User> findByUsername(String username) {
+        String name = username.trim();
+        return name.contains("@") ? users.findByEmailIgnoreCase(normalize(name))
+                : users.findByRollNumber(normalizeRoll(name));
+    }
+
     private void sendVerification(User user) {
         tokens.deleteByUser(user);
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String raw = newToken();
         VerificationToken t = new VerificationToken();
         t.setUser(user);
         t.setTokenHash(hash(raw));
-        t.setExpiresAt(Instant.now().plus(TOKEN_TTL));
+        t.setExpiresAt(Instant.now().plus(VERIFY_TTL));
         tokens.save(t);
         String link = props.getFrontendUrl() + "/verify?token=" + raw;
         mail.send(user.getEmail(), "Confirm your Live Campus email",
@@ -135,6 +184,12 @@ public class AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "EMAIL_DOMAIN",
                     "Please sign up with your college email (" + String.join(", ", allowed) + ")");
         }
+    }
+
+    private static String newToken() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     private static String normalize(String email) {

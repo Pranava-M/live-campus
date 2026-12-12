@@ -7,8 +7,30 @@ import { api, ApiError, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import type { AuthResponse, OutboxEntry } from "../lib/types";
+import { KeyRound } from "lucide-react";
 
 const linkClass = "font-semibold text-accent underline-offset-4 hover:underline";
+
+/** Development only: the newest link of this kind that was "emailed" to the account. */
+async function devLink(account: string, page: "/verify" | "/reset-password"): Promise<string | undefined> {
+  const list = await api<OutboxEntry[]>(`/api/dev/outbox?account=${encodeURIComponent(account)}`, { auth: false });
+  const re = new RegExp(`https?://\\S+${page}\\?token=[\\w-]+`);
+  for (const entry of list) {
+    const m = entry.body.match(re);
+    if (m) return m[0];
+  }
+  return undefined;
+}
+
+function useDevOutbox() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    api<{ outbox: boolean }>("/api/dev/enabled", { auth: false })
+      .then((r) => setEnabled(r.outbox))
+      .catch(() => setEnabled(false));
+  }, []);
+  return enabled;
+}
 
 export function Login() {
   const { login, user } = useAuth();
@@ -95,6 +117,9 @@ export function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <Link to="/forgot-password" state={{ username }} className={`-mt-2 self-end text-[15px] ${linkClass}`}>
+          Forgot password?
+        </Link>
         <AuthButton busy={busy}>
           {!busy && <LogIn className="h-5 w-5" aria-hidden />}
           {busy ? "Signing in…" : "Sign In"}
@@ -207,8 +232,7 @@ export function CheckEmail() {
   async function openDevLink() {
     setOpening(true);
     try {
-      const list = await api<OutboxEntry[]>(`/api/dev/outbox?email=${encodeURIComponent(email)}`, { auth: false });
-      const link = list[0]?.body.match(/https?:\/\/\S+\/verify\?token=[\w-]+/)?.[0];
+      const link = await devLink(email, "/verify");
       if (!link) {
         toast("No email found for this address yet.", "error");
         return;
@@ -313,6 +337,173 @@ export function Verify() {
           </>
         )}
       </div>
+    </AuthCard>
+  );
+}
+
+export function ForgotPassword() {
+  const loc = useLocation();
+  const nav = useNavigate();
+  const toast = useToast();
+  const devMode = useDevOutbox();
+  const [username, setUsername] = useState((loc.state as { username?: string } | null)?.username ?? "");
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/auth/forgot", { method: "POST", body: { username }, auth: false });
+      setSent(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openDevLink() {
+    try {
+      const link = await devLink(username, "/reset-password");
+      if (!link) {
+        toast("No reset email found for that account. Check the roll number or email.", "error");
+        return;
+      }
+      const u = new URL(link);
+      nav(u.pathname + u.search);
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
+  }
+
+  return (
+    <AuthCard
+      title={sent ? "Check your email" : "Reset your password"}
+      lead={
+        sent
+          ? "If that account exists, we've emailed it a link to choose a new password. The link works for 1 hour."
+          : "Enter your roll number or email and we'll send you a link to choose a new password."
+      }
+      footer={
+        <Link to="/login" className={linkClass}>
+          Back to sign in
+        </Link>
+      }
+    >
+      {sent ? (
+        <div className="flex flex-col gap-4">
+          <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex justify-center text-accent">
+            <MailCheck className="h-16 w-16" aria-hidden />
+          </motion.div>
+          {devMode && (
+            <div className="rounded-2xl bg-sunken p-4">
+              <p className="text-sm text-muted">
+                Development mode: no mail server is connected, so the email can't be delivered. Open the link it would have contained instead.
+              </p>
+              <button className="btn-primary mt-3 w-full" onClick={() => void openDevLink()}>
+                Open reset link
+              </button>
+            </div>
+          )}
+          <button className="btn-quiet w-full" onClick={() => setSent(false)}>
+            Try a different account
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-5">
+          <FormError message={error} />
+          <IconField
+            label="Username"
+            icon={UserIcon}
+            autoComplete="username"
+            autoCapitalize="characters"
+            spellCheck={false}
+            required
+            placeholder="Roll number or email"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+          <AuthButton busy={busy}>{busy ? "Sending…" : "Send reset link"}</AuthButton>
+        </form>
+      )}
+    </AuthCard>
+  );
+}
+
+export function ResetPassword() {
+  const [params] = useSearchParams();
+  const token = params.get("token");
+  const { acceptSession } = useAuth();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(token ? null : "This link is missing its token. Open the link from your email again.");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (password !== confirm) {
+      setErrors({ confirm: "The two passwords don't match." });
+      return;
+    }
+    setBusy(true);
+    setErrors({});
+    setError(null);
+    try {
+      const res = await api<AuthResponse>("/api/auth/reset", { method: "POST", body: { token, password }, auth: false });
+      acceptSession(res);
+      toast("Password changed. You're signed in.");
+      nav("/", { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError && err.fields) setErrors(err.fields);
+      else setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthCard
+      title="Choose a new password"
+      footer={
+        <Link to="/forgot-password" className={linkClass}>
+          Need a new link?
+        </Link>
+      }
+    >
+      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+        <FormError message={error} />
+        <IconField
+          label="New password"
+          icon={KeyRound}
+          revealable
+          autoComplete="new-password"
+          required
+          minLength={8}
+          hint="At least 8 characters."
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+        />
+        <IconField
+          label="Type it again"
+          icon={Lock}
+          revealable
+          autoComplete="new-password"
+          required
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          error={errors.confirm}
+        />
+        <AuthButton busy={busy} disabled={!token}>
+          {busy ? "Saving…" : "Save new password"}
+        </AuthButton>
+      </form>
     </AuthCard>
   );
 }

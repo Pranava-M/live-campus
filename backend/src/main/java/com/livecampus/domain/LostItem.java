@@ -47,7 +47,11 @@ public class LostItem {
     /** Free text the reporter chooses to share, e.g. a phone number or "ask at the library desk". */
     private String contactNote;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    /** File name of the uploaded photo inside the upload folder, if any. */
+    private String photoName;
+
+    /** The admin who posted it. Empty once that admin's account is deleted; the post stays up. */
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "reporter_id")
     private User reporter;
 

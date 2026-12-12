@@ -11,6 +11,10 @@ spring:
     url: ${DB_URL:jdbc:h2:file:./data/livecampus;AUTO_SERVER=TRUE}
     username: ${DB_USER:sa}
     password: ${DB_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   jpa:
     open-in-view: false
     hibernate:
@@ -38,3 +42,5 @@ app:
   admin-emails: ${ADMIN_EMAILS:}
   # Exposes sent emails (with verification links) at /api/dev/outbox. Development only.
   dev-outbox-enabled: false
+  # Lost-and-found photos are stored here (relative to where the backend runs).
+  upload-dir: ${UPLOAD_DIR:./data/uploads}

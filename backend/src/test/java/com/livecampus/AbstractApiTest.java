@@ -37,8 +37,14 @@ abstract class AbstractApiTest {
     }
 
     protected String verificationToken(String email) {
-        String text = mail.outboxFor(email).get(0).body();
-        Matcher m = Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(text);
+        return tokenFromLatestEmail(email, "/verify");
+    }
+
+    /** The token in the newest email to this address whose link goes to the given page. */
+    protected String tokenFromLatestEmail(String email, String page) {
+        String text = mail.outboxFor(email).stream().map(e -> e.body()).filter(b -> b.contains(page + "?token="))
+                .findFirst().orElseThrow(() -> new AssertionError("No " + page + " email for " + email));
+        Matcher m = Pattern.compile(Pattern.quote(page) + "\\?token=([A-Za-z0-9_-]+)").matcher(text);
         if (!m.find()) {
             throw new AssertionError("No verification link in email: " + text);
         }

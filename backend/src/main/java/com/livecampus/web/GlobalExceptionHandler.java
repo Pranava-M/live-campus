@@ -22,6 +22,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(e.getStatus()).body(new ErrorBody(e.getCode(), e.getMessage(), null));
     }
 
+    @ExceptionHandler(com.livecampus.security.RateLimiter.Limited.class)
+    public ResponseEntity<ErrorBody> limited(com.livecampus.security.RateLimiter.Limited e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.getRetryAfterSeconds()))
+                .body(new ErrorBody(e.getCode(), e.getMessage(), null));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorBody> tooBig(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(new ErrorBody("TOO_LARGE", "That photo is too big. The limit is 5 MB.", null));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ResponseEntity<ErrorBody> missingPart(Exception e) {
+        return ResponseEntity.badRequest().body(new ErrorBody("BAD_REQUEST", "Choose a photo to upload", null));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorBody> invalid(MethodArgumentNotValidException e) {
         Map<String, String> fields = new LinkedHashMap<>();

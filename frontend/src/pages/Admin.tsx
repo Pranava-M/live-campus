@@ -1,34 +1,44 @@
 import { QRCodeSVG } from "qrcode.react";
-import { Pencil, Plus, Printer, QrCode, Trash2 } from "lucide-react";
+import { Copy, Pencil, Plus, Printer, QrCode, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Field, SelectField, TextArea } from "../components/Field";
 import { Modal } from "../components/Modal";
 import { EmptyState, ErrorNotice, PageHeader } from "../components/PageHeader";
 import { api, ApiError, errorMessage } from "../lib/api";
-import { eventDay, eventTime, TYPE_LABELS, toLocalInput } from "../lib/format";
+import { eventDay, eventTime, relativeTime, TYPE_LABELS, toLocalInput } from "../lib/format";
 import { useToast } from "../lib/toast";
-import type { AdminPlace, CampusEvent, PlaceType } from "../lib/types";
+import type { AdminPlace, AdminShuttle, CampusEvent, PlaceType } from "../lib/types";
 
-type Tab = "places" | "events";
+type Tab = "places" | "shuttles" | "events";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "places", label: "Places" },
+  { id: "shuttles", label: "Shuttles" },
+  { id: "events", label: "Events" },
+];
 
 export default function Admin() {
-  const [tab, setTab] = useState<Tab>("places");
+  const [params, setParams] = useSearchParams();
+  const raw = params.get("tab");
+  const tab: Tab = TABS.some((t) => t.id === raw) ? (raw as Tab) : "places";
   return (
     <div>
-      <PageHeader title="Admin" lead="Set up the places students check in to, and post events." />
-      <div className="mb-8 flex gap-2" role="group" aria-label="Admin sections">
-        {(["places", "events"] as Tab[]).map((t) => (
+      <PageHeader title="Admin" lead="Set up places, shuttles and events. Post lost and found items from the Lost and found page." />
+      <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label="Admin sections">
+        {TABS.map((t) => (
           <button
-            key={t}
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-            className={`rounded-full px-5 py-2 text-sm font-semibold ${tab === t ? "bg-ink text-bg" : "bg-sunken text-muted hover:text-ink"}`}
+            key={t.id}
+            aria-pressed={tab === t.id}
+            onClick={() => setParams({ tab: t.id }, { replace: true })}
+            className={`rounded-full px-5 py-2 text-sm font-semibold ${tab === t.id ? "bg-ink text-bg" : "bg-sunken text-muted hover:text-ink"}`}
           >
-            {t === "places" ? "Places" : "Events"}
+            {t.label}
           </button>
         ))}
       </div>
-      {tab === "places" ? <PlacesAdmin /> : <EventsAdmin />}
+      {tab === "places" && <PlacesAdmin />}
+      {tab === "shuttles" && <ShuttlesAdmin />}
+      {tab === "events" && <EventsAdmin />}
     </div>
   );
 }
@@ -252,6 +262,198 @@ function QrModal({ place, onClose, onChanged }: { place: AdminPlace | null; onCl
             </button>
             <button className="btn-quiet" onClick={() => void regenerate()}>
               Make a new code
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/* ---------------- shuttles ---------------- */
+
+function ShuttlesAdmin() {
+  const toast = useToast();
+  const [shuttles, setShuttles] = useState<AdminShuttle[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<AdminShuttle | "new" | null>(null);
+  const [linkFor, setLinkFor] = useState<AdminShuttle | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setShuttles(await api<AdminShuttle[]>("/api/admin/shuttles"));
+      setError(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function remove(s: AdminShuttle) {
+    if (!window.confirm(`Delete ${s.name}? Its driver link stops working.`)) return;
+    try {
+      await api(`/api/admin/shuttles/${s.id}`, { method: "DELETE" });
+      toast(`${s.name} deleted.`);
+      await load();
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
+  }
+
+  return (
+    <div>
+      <div className="mb-5 flex justify-end">
+        <button className="btn-primary" onClick={() => setEditing("new")}>
+          <Plus className="h-4 w-4" aria-hidden /> Add a shuttle
+        </button>
+      </div>
+      {error && <ErrorNotice message={error} onRetry={() => void load()} />}
+      {shuttles !== null && shuttles.length === 0 && (
+        <EmptyState title="No shuttles yet">
+          Add each bus. You'll get a driver link to send the driver: while it's open on their phone, students see the bus on the map.
+        </EmptyState>
+      )}
+      <ul className="flex flex-col gap-3">
+        {(shuttles ?? []).map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center gap-4 rounded-tile border border-line bg-surface p-4">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-lg font-semibold">{s.name}</p>
+              <p className="text-sm text-muted">
+                {s.route ? `${s.route}. ` : ""}
+                {s.live && s.positionAt ? `Sharing now, updated ${relativeTime(s.positionAt)}` : "Not sharing location"}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button className="btn-quiet !px-4 !py-2" onClick={() => setLinkFor(s)}>
+                <QrCode className="h-4 w-4" aria-hidden /> Driver link
+              </button>
+              <button className="btn-quiet !px-3 !py-2" onClick={() => setEditing(s)} aria-label={`Edit ${s.name}`}>
+                <Pencil className="h-4 w-4" aria-hidden />
+              </button>
+              <button className="btn-quiet !px-3 !py-2 text-danger" onClick={() => void remove(s)} aria-label={`Delete ${s.name}`}>
+                <Trash2 className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ShuttleFormModal editing={editing} onClose={() => setEditing(null)} onSaved={() => void load()} />
+      <DriverLinkModal shuttle={linkFor} onClose={() => setLinkFor(null)} onChanged={(s) => { setLinkFor(s); void load(); }} />
+    </div>
+  );
+}
+
+function ShuttleFormModal({ editing, onClose, onSaved }: { editing: AdminShuttle | "new" | null; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const shuttle = editing && editing !== "new" ? editing : null;
+  const [name, setName] = useState("");
+  const [route, setRoute] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (editing === null) return;
+    setName(shuttle?.name ?? "");
+    setRoute(shuttle?.route ?? "");
+    setErrors({});
+  }, [editing, shuttle]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErrors({});
+    try {
+      if (shuttle) await api(`/api/admin/shuttles/${shuttle.id}`, { method: "PUT", body: { name, route } });
+      else await api("/api/admin/shuttles", { method: "POST", body: { name, route } });
+      toast(shuttle ? "Shuttle saved." : "Shuttle added. Open its driver link to share it.");
+      onSaved();
+      onClose();
+    } catch (err) {
+      if (err instanceof ApiError && err.fields) setErrors(err.fields);
+      else toast(errorMessage(err), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open={editing !== null} title={shuttle ? `Edit ${shuttle.name}` : "Add a shuttle"} onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <Field label="Name" required value={name} onChange={(e) => setName(e.target.value)} error={errors.name} placeholder="Bus 1" />
+        <TextArea label="Route" value={route} onChange={(e) => setRoute(e.target.value)} error={errors.route} hint="The stops, in order. Students see this." />
+        <button className="btn-primary" disabled={busy || name.trim() === ""}>
+          {busy ? "Saving…" : "Save shuttle"}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
+function DriverLinkModal({ shuttle, onClose, onChanged }: { shuttle: AdminShuttle | null; onClose: () => void; onChanged: (s: AdminShuttle) => void }) {
+  const toast = useToast();
+  const [base, setBase] = useState(() => {
+    try {
+      return localStorage.getItem(QR_BASE_KEY) || window.location.origin;
+    } catch {
+      return window.location.origin;
+    }
+  });
+  const url = shuttle ? `${base.replace(/\/$/, "")}/drive/${shuttle.driveToken}` : "";
+  const secure = base.startsWith("https://") || /\/\/(localhost|127\.0\.0\.1)/.test(base);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Driver link copied.");
+    } catch {
+      toast("Couldn't copy. Select the link and copy it by hand.", "error");
+    }
+  }
+
+  async function newLink() {
+    if (!shuttle) return;
+    if (!window.confirm("Make a new driver link? The old one stops working straight away.")) return;
+    try {
+      onChanged(await api<AdminShuttle>(`/api/admin/shuttles/${shuttle.id}/new-link`, { method: "POST" }));
+      toast("New driver link created. Send it to the driver.");
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
+  }
+
+  return (
+    <Modal open={shuttle !== null} title={shuttle ? `Driver link for ${shuttle.name}` : "Driver link"} onClose={onClose}>
+      {shuttle && (
+        <div className="flex flex-col gap-4">
+          <p className="text-muted">
+            The driver opens this on their phone and taps Start. Anyone with the link can move this bus on the map, so only give it to the driver.
+          </p>
+          <div className="mx-auto rounded-tile bg-white p-5">
+            <QRCodeSVG value={url} size={190} marginSize={1} />
+          </div>
+          <Field
+            label="App address"
+            value={base}
+            onChange={(e) => {
+              setBase(e.target.value);
+              try {
+                localStorage.setItem(QR_BASE_KEY, e.target.value);
+              } catch {
+                /* ignore */
+              }
+            }}
+            hint={secure ? "Phones open this address." : "Phones only share location on an https address, so use your deployed site here."}
+          />
+          <p className="break-all rounded-panel bg-sunken px-3 py-2 text-sm text-muted">{url}</p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary" onClick={() => void copy()}>
+              <Copy className="h-4 w-4" aria-hidden /> Copy link
+            </button>
+            <button className="btn-quiet" onClick={() => void newLink()}>
+              Make a new link
             </button>
           </div>
         </div>

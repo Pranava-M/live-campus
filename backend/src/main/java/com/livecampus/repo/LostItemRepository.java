@@ -12,6 +12,6 @@ public interface LostItemRepository extends JpaRepository<LostItem, Long> {
     List<LostItem> findAllByOrderByCreatedAtDesc();
 
     @Modifying
-    @Query("delete from LostItem i where i.reporter = :user")
-    void deleteByReporter(@Param("user") User user);
+    @Query("update LostItem i set i.reporter = null where i.reporter = :user")
+    void detachReporter(@Param("user") User user);
 }

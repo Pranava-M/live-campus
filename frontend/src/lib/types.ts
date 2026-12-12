@@ -56,8 +56,8 @@ export interface LostItem {
   description: string | null;
   location: string | null;
   contactNote: string | null;
-  reporterName: string;
-  mine: boolean;
+  photoUrl: string | null;
+  postedBy: string;
   createdAt: string;
 }
 
@@ -75,4 +75,24 @@ export interface OutboxEntry {
   subject: string;
   body: string;
   sentAt: string;
+}
+
+export interface ShuttleStatus {
+  id: number;
+  name: string;
+  route: string | null;
+  live: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  accuracy: number | null;
+  positionAt: string | null;
+}
+
+export interface AdminShuttle {
+  id: number;
+  name: string;
+  route: string | null;
+  driveToken: string;
+  live: boolean;
+  positionAt: string | null;
 }

@@ -155,6 +155,6 @@ class AuthFlowTest extends AbstractApiTest {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("email", email, "password", "newpassword1"))))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/dev/outbox").param("email", email)).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(get("/api/dev/outbox").param("account", email)).andExpect(jsonPath("$", hasSize(1)));
     }
 }

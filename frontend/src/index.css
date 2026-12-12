@@ -100,6 +100,25 @@
   -webkit-mask-size: 48px 9px;
 }
 
+/* A bus on the shuttle map. */
+.bus-pin {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  color: #fff;
+  background: rgb(var(--accent));
+  border: 3px solid #fff;
+  box-shadow: 0 6px 16px -4px rgb(16 32 47 / 0.45);
+}
+.leaflet-container {
+  font-family: inherit;
+}
+.dark .leaflet-tile-pane {
+  filter: brightness(0.78) contrast(1.1) saturate(0.85);
+}
+
 /* The check mark draws itself when a check-in succeeds. */
 .draw-check {
   stroke-dasharray: 1;

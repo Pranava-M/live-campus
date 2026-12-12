@@ -33,7 +33,10 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/**", "/ws/**", "/api/dev/**", "/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/places", "/api/places/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/places", "/api/places/**", "/api/files/**",
+                                "/api/shuttles").permitAll()
+                        // A driver shares location with the secret link an admin gave them, without an account.
+                        .requestMatchers("/api/drive/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

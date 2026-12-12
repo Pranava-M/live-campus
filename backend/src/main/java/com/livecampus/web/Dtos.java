@@ -32,6 +32,12 @@ public final class Dtos {
 
     public record TokenRequest(@NotBlank String token) {}
 
+    public record ForgotPasswordRequest(@NotBlank @Size(max = 160) String username) {}
+
+    public record ResetPasswordRequest(
+            @NotBlank String token,
+            @NotBlank @Size(min = 8, max = 100, message = "Use at least 8 characters") String password) {}
+
     public record EmailRequest(@NotBlank @Email String email) {}
 
     public record MessageResponse(String message) {}
@@ -107,11 +113,29 @@ public final class Dtos {
 
     public record LostItemDto(
             Long id, LostItem.Kind kind, LostItem.Status status, String title, String description, String location,
-            String contactNote, String reporterName, boolean mine, Instant createdAt) {
+            String contactNote, String photoUrl, String postedBy, Instant createdAt) {
         public static LostItemDto from(LostItem i, User viewer) {
             return new LostItemDto(i.getId(), i.getKind(), i.getStatus(), i.getTitle(), i.getDescription(),
-                    i.getLocation(), i.getContactNote(), i.getReporter().getName(),
-                    viewer != null && viewer.getId().equals(i.getReporter().getId()), i.getCreatedAt());
+                    i.getLocation(), i.getContactNote(),
+                    i.getPhotoName() == null ? null : "/api/files/" + i.getPhotoName(),
+                    i.getReporter() == null ? "Admin office" : i.getReporter().getName(), i.getCreatedAt());
+        }
+    }
+
+    // ---- shuttles ----
+    public record ShuttleRequest(@NotBlank @Size(max = 80) String name, @Size(max = 300) String route) {}
+
+    public record PositionRequest(
+            @NotNull @jakarta.validation.constraints.DecimalMin("-90") @jakarta.validation.constraints.DecimalMax("90")
+            Double latitude,
+            @NotNull @jakarta.validation.constraints.DecimalMin("-180") @jakarta.validation.constraints.DecimalMax("180")
+            Double longitude,
+            @jakarta.validation.constraints.PositiveOrZero Double accuracy) {}
+
+    public record AdminShuttle(Long id, String name, String route, String driveToken, boolean live, Instant positionAt) {
+        public static AdminShuttle from(com.livecampus.domain.Shuttle s, Instant now) {
+            var st = com.livecampus.service.ShuttleService.status(s, now);
+            return new AdminShuttle(s.getId(), s.getName(), s.getRoute(), s.getDriveToken(), st.live(), st.positionAt());
         }
     }
 

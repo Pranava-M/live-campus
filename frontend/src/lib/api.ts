@@ -85,6 +85,37 @@ export async function api<T>(path: string, { method = "GET", body, auth = true }
   return data as T;
 }
 
+/** Sends a file as multipart form data, e.g. a photo upload. */
+export async function apiUpload<T>(path: string, file: File, field = "file"): Promise<T> {
+  const form = new FormData();
+  form.append(field, file);
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, { method: "POST", headers, body: form });
+  } catch {
+    throw new ApiError(0, "NETWORK", "Can't reach the server. Check that the backend is running and try again.");
+  }
+  const text = await res.text();
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    data = undefined;
+  }
+  if (!res.ok) {
+    const err = (data ?? {}) as { code?: string; message?: string };
+    throw new ApiError(res.status, err.code ?? "ERROR", err.message ?? "The upload didn't work. Try again.");
+  }
+  return data as T;
+}
+
+/** Full address of a file the API serves, such as a lost-and-found photo. */
+export function fileUrl(path: string): string {
+  return BASE + path;
+}
+
 export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : "Something went wrong. Try again.";
 }

@@ -1,13 +1,15 @@
 import { motion } from "framer-motion";
-import { CalendarDays, Radio, SearchCheck, Settings, ShieldCheck } from "lucide-react";
-import { NavLink, Outlet, Link } from "react-router-dom";
+import { Bus, CalendarDays, ChevronsUpDown, Radio, SearchCheck, Settings, ShieldCheck } from "lucide-react";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../lib/auth";
+import { AccountMenu, Avatar } from "./AccountMenu";
 
 const ITEMS = [
-  { to: "/", label: "Live", icon: Radio, end: true },
-  { to: "/lost-found", label: "Lost and found", icon: SearchCheck },
-  { to: "/events", label: "Events", icon: CalendarDays },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/", label: "Live", short: "Live", icon: Radio, end: true },
+  { to: "/shuttle", label: "Shuttle", short: "Shuttle", icon: Bus },
+  { to: "/lost-found", label: "Lost and found", short: "Lost", icon: SearchCheck },
+  { to: "/events", label: "Events", short: "Events", icon: CalendarDays },
+  { to: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 
 function Brand() {
@@ -21,9 +23,11 @@ function Brand() {
 
 export function Layout() {
   const { user } = useAuth();
-  const items = user?.role === "ADMIN" ? [...ITEMS, { to: "/admin", label: "Admin", icon: ShieldCheck }] : ITEMS;
-  // Signed-out visitors only see the public live view; the other areas need an account.
-  const visible = user ? items : ITEMS.slice(0, 1);
+  const items = user?.role === "ADMIN" ? [...ITEMS, { to: "/admin", label: "Admin", short: "Admin", icon: ShieldCheck }] : ITEMS;
+  // Signed-out visitors only see the public views; the rest needs an account.
+  const visible = user ? items : ITEMS.slice(0, 2);
+  // The phone tab bar has room for five; Settings lives in the account menu there.
+  const mobile = items.filter((i) => i.to !== "/settings" && i.to !== "/admin");
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-7xl">
@@ -59,15 +63,16 @@ export function Layout() {
         </nav>
         <div className="mt-auto">
           {user ? (
-            <Link to="/settings" className="flex items-center gap-3 rounded-panel p-2 hover:bg-sunken">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-accent/15 font-display text-lg font-semibold text-accent">
-                {user.name.charAt(0).toUpperCase()}
+            <AccountMenu placement="up">
+              <span className="flex items-center gap-3 rounded-panel p-2 text-left transition-colors hover:bg-sunken">
+                <Avatar name={user.name} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{user.name}</span>
+                  <span className="block truncate text-xs text-muted">{user.rollNumber ?? user.email}</span>
+                </span>
+                <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted" aria-hidden />
               </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{user.name}</span>
-                <span className="block truncate text-xs text-muted">{user.email}</span>
-              </span>
-            </Link>
+            </AccountMenu>
           ) : (
             <div className="flex flex-col gap-2">
               <Link to="/register" className="btn-primary">
@@ -84,7 +89,13 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between px-5 pt-5 md:hidden">
           <Brand />
-          {!user && (
+          {user ? (
+            <AccountMenu placement="down">
+              <span className="block rounded-full" aria-label="Account menu">
+                <Avatar name={user.name} size="sm" />
+              </span>
+            </AccountMenu>
+          ) : (
             <Link to="/login" className="btn-quiet !px-4 !py-2">
               Sign in
             </Link>
@@ -100,7 +111,7 @@ export function Layout() {
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-bg/90 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden"
         >
-          {visible.map(({ to, label, icon: Icon, end }) => (
+          {mobile.map(({ to, short, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -112,7 +123,7 @@ export function Layout() {
               }
             >
               <Icon className="h-5 w-5" aria-hidden />
-              <span className="truncate">{label === "Lost and found" ? "Lost" : label}</span>
+              <span className="truncate">{short}</span>
             </NavLink>
           ))}
         </nav>

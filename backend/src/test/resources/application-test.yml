@@ -11,3 +11,10 @@ app:
   jwt-secret: test-secret-test-secret-test-secret-123456
   dev-outbox-enabled: true
   admin-emails: admin@test.dev
+  upload-dir: ${java.io.tmpdir}/livecampus-test-uploads
+  # Every test request comes from the same address, so lift the limits here.
+  # RateLimitTest checks the limits themselves.
+  rate-limit:
+    login-max: 1000
+    register-max: 1000
+    mail-max: 1000
