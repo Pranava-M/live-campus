@@ -16,7 +16,7 @@ class AuthFlowTest extends AbstractApiTest {
     void signUpRequiresEmailVerificationBeforeLogin() throws Exception {
         String email = uniqueEmail();
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(body(Map.of("name", "Asha", "email", email, "password", "password123"))))
+                        .content(body(Map.of("name", "Asha", "rollNumber", uniqueRoll(), "email", email, "password", "password123"))))
                 .andExpect(status().isCreated());
 
         // Not verified yet: login is refused with a specific code the UI can react to.
@@ -49,12 +49,12 @@ class AuthFlowTest extends AbstractApiTest {
         signUp(email);
 
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(body(Map.of("name", "Dup", "email", email.toUpperCase(), "password", "password123"))))
+                        .content(body(Map.of("name", "Dup", "rollNumber", uniqueRoll(), "email", email.toUpperCase(), "password", "password123"))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_TAKEN"));
 
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(body(Map.of("name", "Weak", "email", uniqueEmail(), "password", "short"))))
+                        .content(body(Map.of("name", "Weak", "rollNumber", uniqueRoll(), "email", uniqueEmail(), "password", "short"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION"))
                 .andExpect(jsonPath("$.fields.password").exists());
@@ -65,10 +65,39 @@ class AuthFlowTest extends AbstractApiTest {
     }
 
     @Test
+    void signsInWithRollNumberInAnyCaseAndRejectsADuplicateRollNumber() throws Exception {
+        String email = uniqueEmail();
+        String roll = uniqueRoll();
+        signUp(email, roll);
+
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("username", roll.toLowerCase(), "password", "password123"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.rollNumber").value(roll))
+                .andExpect(jsonPath("$.user.email").value(email));
+
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("username", email, "password", "password123"))))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("name", "Copy", "rollNumber", roll, "email", uniqueEmail(),
+                                "password", "password123"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROLL_TAKEN"));
+
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("name", "Bad", "rollNumber", "no spaces allowed", "email", uniqueEmail(),
+                                "password", "password123"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.rollNumber").exists());
+    }
+
+    @Test
     void resendIssuesANewLinkAndInvalidatesTheOldOne() throws Exception {
         String email = uniqueEmail();
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content(body(Map.of("name", "Ravi", "email", email, "password", "password123"))));
+                .content(body(Map.of("name", "Ravi", "rollNumber", uniqueRoll(), "email", email, "password", "password123"))));
         String first = verificationToken(email);
 
         mvc.perform(post("/api/auth/resend").contentType(MediaType.APPLICATION_JSON)

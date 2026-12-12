@@ -29,6 +29,10 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    /** College roll number, stored upper-case, e.g. CB.EN.U4ECE24016. Can be used to sign in. */
+    @Column(unique = true)
+    private String rollNumber;
+
     @Column(nullable = false)
     private String passwordHash;
 

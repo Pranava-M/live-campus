@@ -11,6 +11,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 
@@ -20,10 +22,13 @@ public final class Dtos {
     // ---- auth ----
     public record RegisterRequest(
             @NotBlank @Size(max = 80) String name,
+            @NotBlank @Pattern(regexp = "^[A-Za-z0-9.]{5,30}$",
+                    message = "Enter your roll number, like CB.EN.U4ECE24016") String rollNumber,
             @NotBlank @Email @Size(max = 160) String email,
             @NotBlank @Size(min = 8, max = 100, message = "Use at least 8 characters") String password) {}
 
-    public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+    /** username is a roll number or an email address. "email" is still accepted for older clients. */
+    public record LoginRequest(@NotBlank @JsonAlias("email") String username, @NotBlank String password) {}
 
     public record TokenRequest(@NotBlank String token) {}
 
@@ -37,13 +42,14 @@ public final class Dtos {
             Long id,
             String name,
             String email,
+            String rollNumber,
             Role role,
             String department,
             Integer yearOfStudy,
             boolean emailVerified,
             Instant createdAt) {
         public static UserDto from(User u) {
-            return new UserDto(u.getId(), u.getName(), u.getEmail(), u.getRole(), u.getDepartment(),
+            return new UserDto(u.getId(), u.getName(), u.getEmail(), u.getRollNumber(), u.getRole(), u.getDepartment(),
                     u.getYearOfStudy(), u.isEmailVerified(), u.getCreatedAt());
         }
     }

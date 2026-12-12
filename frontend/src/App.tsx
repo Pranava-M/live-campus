@@ -24,12 +24,13 @@ function NotFound() {
 export default function App() {
   return (
     <Routes>
+      {/* Sign-in screens stand alone, without the app's navigation. */}
+      <Route path="login" element={<Login />} />
+      <Route path="register" element={<Register />} />
+      <Route path="check-email" element={<CheckEmail />} />
+      <Route path="verify" element={<Verify />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
-        <Route path="login" element={<Login />} />
-        <Route path="register" element={<Register />} />
-        <Route path="check-email" element={<CheckEmail />} />
-        <Route path="verify" element={<Verify />} />
         <Route element={<RequireAuth />}>
           <Route path="c/:code" element={<CheckInByCode />} />
           <Route path="lost-found" element={<LostFound />} />

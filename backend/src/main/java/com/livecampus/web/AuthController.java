@@ -27,7 +27,7 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public MessageResponse register(@Valid @RequestBody RegisterRequest req) {
-        auth.register(req.name(), req.email(), req.password());
+        auth.register(req.name(), req.rollNumber(), req.email(), req.password());
         return new MessageResponse("Account created. Check your email for the verification link.");
     }
 
@@ -38,7 +38,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest req) {
-        return auth.login(req.email(), req.password());
+        return auth.login(req.username(), req.password());
     }
 
     @PostMapping("/resend")

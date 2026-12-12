@@ -6,6 +6,7 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  rollNumber: string | null;
   role: Role;
   department: string | null;
   yearOfStudy: number | null;

@@ -96,6 +96,12 @@ function ProfileTab() {
           )}
         </p>
       </div>
+      {user.rollNumber && (
+        <div>
+          <p className="mb-1.5 text-sm font-semibold">Roll number</p>
+          <p className="field !bg-sunken">{user.rollNumber}</p>
+        </div>
+      )}
       <Field label="Department" value={department} onChange={(e) => setDepartment(e.target.value)} error={errors.department} placeholder="Computer Science" />
       <SelectField label="Year of study" value={year} onChange={(e) => setYear(e.target.value)} error={errors.yearOfStudy}>
         <option value="">Prefer not to say</option>

@@ -47,15 +47,20 @@ public class AuthService {
     }
 
     @Transactional
-    public void register(String name, String rawEmail, String password) {
+    public void register(String name, String rawRollNumber, String rawEmail, String password) {
         String email = normalize(rawEmail);
+        String rollNumber = normalizeRoll(rawRollNumber);
         checkDomain(email);
         if (users.existsByEmailIgnoreCase(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email already exists");
         }
+        if (users.existsByRollNumber(rollNumber)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ROLL_TAKEN", "An account with this roll number already exists");
+        }
         User user = new User();
         user.setName(name.trim());
         user.setEmail(email);
+        user.setRollNumber(rollNumber);
         user.setPasswordHash(encoder.encode(password));
         boolean first = users.count() == 0;
         boolean listedAdmin = props.getAdminEmails().stream().anyMatch(a -> a.trim().equalsIgnoreCase(email));
@@ -82,11 +87,14 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public AuthResponse login(String rawEmail, String password) {
-        User user = users.findByEmailIgnoreCase(normalize(rawEmail))
+    public AuthResponse login(String username, String password) {
+        String name = username.trim();
+        var found = name.contains("@") ? users.findByEmailIgnoreCase(normalize(name))
+                : users.findByRollNumber(normalizeRoll(name));
+        User user = found
                 .filter(u -> encoder.matches(password, u.getPasswordHash()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS",
-                        "Incorrect email or password"));
+                        "Incorrect username or password"));
         if (!user.isEmailVerified()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
                     "Please verify your email first. Check your inbox for the link.");
@@ -131,6 +139,10 @@ public class AuthService {
 
     private static String normalize(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String normalizeRoll(String roll) {
+        return roll.trim().toUpperCase(Locale.ROOT);
     }
 
     static String hash(String raw) {

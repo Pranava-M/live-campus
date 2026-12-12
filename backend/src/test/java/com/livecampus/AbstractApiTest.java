@@ -45,10 +45,21 @@ abstract class AbstractApiTest {
         return m.group(1);
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger ROLL = new java.util.concurrent.atomic.AtomicInteger(10000);
+
+    protected String uniqueRoll() {
+        return "CB.EN.U4CSE" + ROLL.incrementAndGet();
+    }
+
     /** Registers, verifies and returns a JWT for the account. */
     protected String signUp(String email) throws Exception {
+        return signUp(email, uniqueRoll());
+    }
+
+    protected String signUp(String email, String rollNumber) throws Exception {
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(body(Map.of("name", "Test User", "email", email, "password", "password123"))))
+                        .content(body(Map.of("name", "Test User", "rollNumber", rollNumber, "email", email,
+                                "password", "password123"))))
                 .andExpect(status().isCreated());
         String res = mvc.perform(post("/api/auth/verify").contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("token", verificationToken(email)))))

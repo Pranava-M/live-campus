@@ -6,7 +6,7 @@ interface AuthCtx {
   user: User | null;
   /** True until we know whether a saved session is still valid. */
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  login: (username: string, password: string) => Promise<User>;
   acceptSession: (res: AuthResponse) => void;
   updateUser: (u: User) => void;
   logout: () => void;
@@ -48,8 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      const res = await api<AuthResponse>("/api/auth/login", { method: "POST", body: { email, password }, auth: false });
+    async (username: string, password: string) => {
+      const res = await api<AuthResponse>("/api/auth/login", { method: "POST", body: { username, password }, auth: false });
       acceptSession(res);
       return res.user;
     },
