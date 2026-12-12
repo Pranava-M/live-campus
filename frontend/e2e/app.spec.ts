@@ -77,11 +77,12 @@ test("admin adds a camera place and the live view shows the camera's count", asy
   await dialog.getByRole("button", { name: "Add place and get camera key" }).click();
 
   // The key is shown once, right after the place is created.
-  const keyBox = page.getByRole("dialog").getByLabel("Camera key");
+  const keyDialog = page.getByRole("dialog", { name: "Camera key for Main mess" });
+  const keyBox = keyDialog.getByLabel("Camera key");
   await expect(keyBox).toContainText("lc_cam_");
   const cameraKey = (await keyBox.innerText()).trim();
   await shot(page, "03-camera-key");
-  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await keyDialog.getByRole("button", { name: "Close" }).click();
   await expect(page.getByText("Camera not reporting")).toBeVisible();
 
   // Before the camera reports, there is no number at all.
