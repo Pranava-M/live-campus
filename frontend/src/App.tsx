@@ -3,7 +3,6 @@ import { Link, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { RequireAdmin, RequireAuth } from "./components/guards";
 import { CheckEmail, ForgotPassword, Login, Register, ResetPassword, Verify } from "./pages/AuthPages";
-import CheckInByCode from "./pages/CheckInByCode";
 import Events from "./pages/Events";
 import Home from "./pages/Home";
 import LostFound from "./pages/LostFound";
@@ -50,7 +49,6 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="shuttle" element={<Lazy><Shuttles /></Lazy>} />
         <Route element={<RequireAuth />}>
-          <Route path="c/:code" element={<CheckInByCode />} />
           <Route path="lost-found" element={<LostFound />} />
           <Route path="events" element={<Events />} />
           <Route path="settings" element={<Settings />} />

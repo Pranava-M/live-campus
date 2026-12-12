@@ -1,6 +1,6 @@
 export type Role = "STUDENT" | "ADMIN";
 export type PlaceType = "MESS" | "CANTEEN" | "LIBRARY" | "STUDY_ROOM" | "OTHER";
-export type Level = "EMPTY" | "LOW" | "MODERATE" | "BUSY" | "FULL" | "ACTIVE";
+export type Level = "NO_DATA" | "EMPTY" | "LOW" | "MODERATE" | "BUSY" | "FULL" | "ACTIVE";
 
 export interface User {
   id: number;
@@ -25,16 +25,12 @@ export interface PlaceStatus {
   type: PlaceType;
   location: string | null;
   capacity: number | null;
-  ttlMinutes: number;
-  checkedIn: number;
+  /** False when the camera hasn't reported in the last 2 minutes; people is then null. */
+  live: boolean;
+  people: number | null;
   level: Level;
   percent: number | null;
-}
-
-export interface CheckInInfo {
-  place: PlaceStatus;
-  checkedInAt: string;
-  expiresAt: string;
+  countAt: string | null;
 }
 
 export interface AdminPlace {
@@ -43,9 +39,17 @@ export interface AdminPlace {
   type: PlaceType;
   location: string | null;
   capacity: number | null;
-  ttlMinutes: number;
   active: boolean;
-  qrCode: string;
+  hasCamera: boolean;
+  live: boolean;
+  people: number | null;
+  countAt: string | null;
+}
+
+/** The camera key appears only in this response, right after it's made. */
+export interface CameraKeyResponse {
+  place: AdminPlace;
+  cameraKey: string;
 }
 
 export interface LostItem {

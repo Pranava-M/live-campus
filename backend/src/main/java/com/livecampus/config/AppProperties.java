@@ -28,6 +28,16 @@ public class AppProperties {
         private int mailMax = 5;
         /** Location updates per shuttle, per minute. */
         private int shuttleUpdatesPerMinute = 60;
+        /** People counts per camera, per minute. */
+        private int cameraUpdatesPerMinute = 60;
+
+        public int getCameraUpdatesPerMinute() {
+            return cameraUpdatesPerMinute;
+        }
+
+        public void setCameraUpdatesPerMinute(int cameraUpdatesPerMinute) {
+            this.cameraUpdatesPerMinute = cameraUpdatesPerMinute;
+        }
 
         public int getLoginMax() {
             return loginMax;

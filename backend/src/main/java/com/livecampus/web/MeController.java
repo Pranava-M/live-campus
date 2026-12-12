@@ -2,8 +2,6 @@ package com.livecampus.web;
 
 import com.livecampus.domain.User;
 import com.livecampus.service.AccountService;
-import com.livecampus.service.PlaceService;
-import com.livecampus.web.Dtos.CheckInInfo;
 import com.livecampus.web.Dtos.DeleteAccountRequest;
 import com.livecampus.web.Dtos.MessageResponse;
 import com.livecampus.web.Dtos.PasswordChangeRequest;
@@ -24,11 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/me")
 public class MeController {
     private final AccountService accounts;
-    private final PlaceService places;
 
-    public MeController(AccountService accounts, PlaceService places) {
+    public MeController(AccountService accounts) {
         this.accounts = accounts;
-        this.places = places;
     }
 
     @GetMapping
@@ -50,19 +46,6 @@ public class MeController {
     @DeleteMapping
     public MessageResponse delete(@AuthenticationPrincipal User user, @Valid @RequestBody DeleteAccountRequest req) {
         accounts.deleteAccount(user.getId(), req.password());
-        places.broadcast();
         return new MessageResponse("Account deleted");
-    }
-
-    @GetMapping("/check-in")
-    public ResponseEntity<CheckInInfo> currentCheckIn(@AuthenticationPrincipal User user) {
-        return places.current(user).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
-    }
-
-    @DeleteMapping("/check-in")
-    public ResponseEntity<Void> checkOut(@AuthenticationPrincipal User user) {
-        places.checkOut(user);
-        places.broadcast();
-        return ResponseEntity.noContent().build();
     }
 }

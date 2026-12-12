@@ -2,7 +2,7 @@
 
 One app that shows what is happening on campus right now.
 
-Students check in where they are (scan a QR code on the wall, or tap **I'm here**). Everyone else sees how busy the mess, canteen, library and study rooms are, live, as it changes.
+Campus CCTV cameras count how many people are in the mess, canteen, library and study rooms. Everyone sees how busy each place is, live, as it changes. Only the number leaves the camera system: no video, photos or faces.
 
 ![CI](https://github.com/Pranava-M/live-campus/actions/workflows/ci.yml/badge.svg)
 
@@ -10,29 +10,40 @@ Students check in where they are (scan a QR code on the wall, or tap **I'm here*
 
 | Area | What you get |
 | --- | --- |
-| Live view | A water-level gauge per place. Updates arrive over WebSockets; it falls back to polling if the socket drops. Check-ins expire on their own, so old crowd data fades out. |
-| Check-in | Tap **I'm here** or scan the place's QR code. One person can only be in one place at a time. |
+| Live view | A water-level gauge per place, filled by the camera's people count. Updates arrive over WebSockets. A place whose camera hasn't reported for 2 minutes shows *No camera data* rather than an old number. |
 | Shuttle | Live map of the campus buses. A driver opens a secret driver link on their phone and taps Start; the bus disappears 2 minutes after the last update. |
 | Lost and found | Admins post items handed in or reported lost, with a photo. Students browse and see how to get them back. |
 | Events | Upcoming events, soonest first. Admins add them. |
 | Accounts | Sign-up with roll number and email verification, sign-in with roll number or email, forgotten password by email, delete account. |
 | Account menu | Click your name: Settings, Appearance (light, dark, match device), Admin, Help and Log out. |
 | Settings | Profile, **Appearance** and Account. |
-| Admin | Places with printable QR codes, shuttles with driver links, events. |
+| Admin | Places with a secret camera key each, shuttles with driver links, events. |
 | Security | Passwords hashed with bcrypt, single-use hashed email links, sign-in and email rate limits, photos checked by their file contents. |
 
 ### About the data
 
-Nothing is invented. A fresh install has no places and no numbers. Every count on screen is a real student check-in. Counts are lower than the real crowd, because only people who check in are counted, and the app says so.
+Nothing is invented. A fresh install has no places and no numbers. Every count on screen is what a camera counted in the last 2 minutes.
+
+## How camera counts get in
+
+1. An admin adds a place in **Admin > Places** and copies its **camera key**. It's shown once and stored only as a hash.
+2. The camera counter program, which runs on a computer on the campus network, reads that place's CCTV stream, counts people every few seconds and sends:
+
+   ```
+   POST /api/camera/count
+   X-Camera-Key: lc_cam_...
+   {"people": 18}
+   ```
+
+3. Every open page updates at once. A wrong key gets `401`, and each key is rate limited.
 
 ## Who can do what
 
 | | Student | Admin |
 | --- | --- | --- |
 | See crowds, shuttle map, events | Yes | Yes |
-| Check in | Yes | Yes |
 | Browse lost and found | Yes | Yes |
-| Post lost and found, events, places, shuttles | No | Yes |
+| Post lost and found, events, places, shuttles; manage camera keys | No | Yes |
 
 The first account created becomes the admin. Add more admins with `ADMIN_EMAILS`.
 
@@ -81,7 +92,7 @@ cd frontend ; npm test
 
 ## Where the data lives
 
-Everything is stored by the backend: locally in `backend/data/` (database file and photos), never in the repository. Browsers keep only the sign-in session and theme choice.
+Everything is stored by the backend: locally in `backend/data/` (database `live-campus.mv.db` and photos), never in the repository. Browsers keep only the sign-in session and theme choice.
 
 ## Good to know
 

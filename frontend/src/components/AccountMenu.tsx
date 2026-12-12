@@ -190,19 +190,15 @@ function HelpModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const topics: { q: string; a: string }[] = [
     {
       q: "Where do the crowd numbers come from?",
-      a: "Only from students checking in. Nothing is estimated, so the real crowd is usually bigger than the number shown.",
+      a: "From the campus CCTV cameras. A program counts the people each camera sees and sends only the number. No video or photos leave the camera system, and nobody is identified.",
     },
     {
-      q: "How do I check in?",
-      a: "Tap I'm here on a place, or scan the QR code on its wall. You can be checked in to one place at a time.",
+      q: "How fresh are the numbers?",
+      a: "Cameras send a count every few seconds. If a camera stops sending for 2 minutes, that place shows No camera data instead of an old number.",
     },
     {
-      q: "When does my check-in end?",
-      a: "On its own after the place's time limit, or when you tap Leave. Old check-ins never count.",
-    },
-    {
-      q: "Who can see that I checked in?",
-      a: "Nobody sees names. Other students only see how many people are at each place.",
+      q: "Why does a place say No camera data?",
+      a: "Its camera or the counting program is offline. The campus admin can check it in Admin > Places.",
     },
     {
       q: "I lost something.",
@@ -213,6 +209,7 @@ function HelpModal({ open, onClose }: { open: boolean; onClose: () => void }) {
       a: "A bus only shows while its driver is sharing location from their phone.",
     },
   ];
+
   return (
     <Modal open={open} title="Help" onClose={onClose}>
       <dl className="flex flex-col gap-4">

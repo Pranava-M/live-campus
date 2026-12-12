@@ -10,5 +10,5 @@ public interface PlaceRepository extends JpaRepository<Place, Long> {
 
     List<Place> findAllByOrderByNameAsc();
 
-    Optional<Place> findByQrCode(String qrCode);
+    Optional<Place> findByCameraKeyHash(String cameraKeyHash);
 }

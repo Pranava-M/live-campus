@@ -119,18 +119,6 @@
   filter: brightness(0.78) contrast(1.1) saturate(0.85);
 }
 
-/* The check mark draws itself when a check-in succeeds. */
-.draw-check {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw-check 0.5s 0.1s ease-out forwards;
-}
-@keyframes draw-check {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

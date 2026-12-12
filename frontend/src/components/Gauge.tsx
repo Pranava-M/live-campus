@@ -6,26 +6,28 @@ interface Props {
   level: Level;
   /** 0-100 when the place has a capacity. */
   percent: number | null;
-  count: number;
+  /** People the camera counted, or null when there is no recent count. */
+  people: number | null;
   className?: string;
 }
 
-/** Without a capacity the tube shows activity only: 20 check-ins fills it. */
-export function gaugeFill(percent: number | null, count: number): number {
+/** Without a capacity the tube shows activity only: 20 people fill it. No count means empty. */
+export function gaugeFill(percent: number | null, people: number | null): number {
+  if (people === null) return 0;
   if (percent !== null) return Math.max(0, Math.min(100, percent));
-  return Math.max(0, Math.min(100, count * 5));
+  return Math.max(0, Math.min(100, people * 5));
 }
 
-/** A glass tube that fills with water as people check in. */
-export function Gauge({ level, percent, count, className = "" }: Props) {
+/** A glass tube that fills with water as the camera counts more people. */
+export function Gauge({ level, percent, people, className = "" }: Props) {
   const reduce = useReducedMotion();
-  const fill = gaugeFill(percent, count);
+  const fill = gaugeFill(percent, people);
   const meta = LEVELS[level];
 
   return (
     <div
       role="img"
-      aria-label={`${meta.label}, ${count} checked in`}
+      aria-label={people === null ? meta.label : `${meta.label}, ${people} ${people === 1 ? "person" : "people"}`}
       className={`relative h-44 w-14 shrink-0 overflow-hidden rounded-full bg-sunken ring-1 ring-line ${className}`}
       style={{ color: `rgb(var(${meta.cssVar}))` }}
     >

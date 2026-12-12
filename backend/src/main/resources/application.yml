@@ -8,7 +8,7 @@ spring:
   application:
     name: live-campus
   datasource:
-    url: ${DB_URL:jdbc:h2:file:./data/livecampus;AUTO_SERVER=TRUE}
+    url: ${DB_URL:jdbc:h2:file:./data/live-campus;AUTO_SERVER=TRUE}
     username: ${DB_USER:sa}
     password: ${DB_PASSWORD:}
   servlet:

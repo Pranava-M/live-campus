@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /*
  * One story through the whole app, in order, against the real backend.
+ * Crowd numbers come from the camera count API, the same call the camera counter program makes.
  * The backend runs with the dev profile, so emails are not sent: the "Open ... link" buttons
  * read the link from the development outbox instead.
  */
@@ -59,7 +60,7 @@ test("first account signs up with a demo Gmail, verifies and becomes admin", asy
   await expect(page.locator("aside").getByRole("link", { name: "Admin" })).toBeVisible();
 });
 
-test("admin adds a place, checks in and sees the live count", async ({ page }) => {
+test("admin adds a camera place and the live view shows the camera's count", async ({ page, request }) => {
   await page.goto("/login");
   await page.getByLabel("Username").fill(admin.roll.toLowerCase());
   await page.getByLabel("Password", { exact: true }).fill(admin.password);
@@ -72,27 +73,40 @@ test("admin adds a place, checks in and sees the live count", async ({ page }) =
   await dialog.getByLabel("Name", { exact: true }).fill("Main mess");
   await dialog.getByLabel("Type").selectOption("MESS");
   await dialog.getByLabel("Where is it?").fill("Block A, ground floor");
-  await dialog.getByLabel("Seats").fill("10");
-  await dialog.getByRole("button", { name: "Save place" }).click();
-  await expect(page.getByText("Place added.")).toBeVisible();
-  await expect(page.getByText("Main mess")).toBeVisible();
+  await dialog.getByLabel("Seats").fill("40");
+  await dialog.getByRole("button", { name: "Add place and get camera key" }).click();
 
-  await page.getByRole("button", { name: "QR code" }).first().click();
-  await expect(page.getByRole("dialog").locator("svg").first()).toBeVisible();
-  await shot(page, "03-admin-qr-code");
-  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  // The key is shown once, right after the place is created.
+  const keyDialog = page.getByRole("dialog", { name: "Camera key for Main mess" });
+  const keyBox = keyDialog.getByLabel("Camera key");
+  await expect(keyBox).toContainText("lc_cam_");
+  const cameraKey = (await keyBox.innerText()).trim();
+  await shot(page, "03-camera-key");
+  await keyDialog.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("Camera not reporting")).toBeVisible();
 
+  // Before the camera reports, there is no number at all.
   await page.goto("/");
   const tile = page.getByRole("listitem").filter({ hasText: "Main mess" });
-  await expect(tile.getByText("0", { exact: true })).toBeVisible();
-  await tile.getByRole("button", { name: "I'm here" }).click();
-  await expect(page.getByText("You're checked in at Main mess.")).toBeVisible();
-  await expect(tile.getByText("1", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Your check-in ends in/)).toBeVisible();
-  await shot(page, "04-checked-in");
+  await expect(tile.getByText("No camera data")).toBeVisible();
 
-  await tile.getByRole("button", { name: "Leave Main mess" }).click();
-  await expect(tile.getByText("0", { exact: true })).toBeVisible();
+  // What the camera counter program sends.
+  const res = await request.post("/api/camera/count", { headers: { "X-Camera-Key": cameraKey }, data: { people: 18 } });
+  expect(res.ok()).toBeTruthy();
+  const bad = await request.post("/api/camera/count", { headers: { "X-Camera-Key": "lc_cam_wrong" }, data: { people: 99 } });
+  expect(bad.status()).toBe(401);
+
+  // The open page updates by itself over the WebSocket.
+  await expect(tile.getByText("18", { exact: true })).toBeVisible();
+  await expect(tile.getByText("people here")).toBeVisible();
+  await expect(tile.getByText("45% of 40 seats")).toBeVisible();
+  await expect(tile.getByText(/Camera count, just now/)).toBeVisible();
+  await expect(page.getByText(/Campus cameras count 18 people across 1 place/)).toBeVisible();
+  await shot(page, "04-camera-count");
+
+  await request.post("/api/camera/count", { headers: { "X-Camera-Key": cameraKey }, data: { people: 37 } });
+  await expect(tile.getByText("37", { exact: true })).toBeVisible();
+  await expect(tile.getByText("Busy")).toBeVisible();
 });
 
 test("account menu switches the theme and it is remembered", async ({ page }) => {

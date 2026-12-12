@@ -8,7 +8,8 @@ export interface LevelMeta {
 }
 
 export const LEVELS: Record<Level, LevelMeta> = {
-  EMPTY: { label: "Quiet", cssVar: "--lvl-empty", hint: "Nobody has checked in" },
+  NO_DATA: { label: "No camera data", cssVar: "--lvl-empty", hint: "The camera hasn't reported in the last 2 minutes" },
+  EMPTY: { label: "Empty", cssVar: "--lvl-empty", hint: "The camera sees nobody" },
   LOW: { label: "Light", cssVar: "--lvl-low", hint: "Plenty of space" },
   MODERATE: { label: "Filling up", cssVar: "--lvl-moderate", hint: "About half full" },
   BUSY: { label: "Busy", cssVar: "--lvl-busy", hint: "Hard to find a seat" },
