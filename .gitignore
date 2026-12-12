@@ -21,3 +21,10 @@ Thumbs.db
 # end-to-end test output
 frontend/test-results/
 frontend/playwright-report/
+
+# camera counter: stream addresses and keys stay on the counting computer
+camera-agent/cameras.json
+camera-agent/.venv/
+camera-agent/*.pt
+__pycache__/
+.pytest_cache/

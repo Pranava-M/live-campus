@@ -1,0 +1,14 @@
+{
+  "server": "http://localhost:8090",
+  "interval_seconds": 5,
+  "confidence": 0.4,
+  "model": "yolov8n.pt",
+  "smoothing": 3,
+  "cameras": [
+    {
+      "name": "Main mess",
+      "source": "rtsp://user:password@camera-ip:554/stream1",
+      "key": "PASTE the camera key from Live Campus > Admin > Places"
+    }
+  ]
+}
