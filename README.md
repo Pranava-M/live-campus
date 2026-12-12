@@ -52,7 +52,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start-dev.ps1
 
 Or in VS Code: **Terminal > Run Task > Live Campus: run everything**.
 
-Then open http://localhost:5173. The **first account you create becomes the admin**.
+Then open http://localhost:5180. The **first account you create becomes the admin**.
 
 In development no mail server is needed: after sign-up, the "Check your email" page shows a button that opens the verification link the email would have contained.
 

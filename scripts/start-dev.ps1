@@ -25,19 +25,19 @@ if (-not (Test-Path (Join-Path $frontend "node_modules"))) {
     Pop-Location
 }
 
-Write-Host "Starting backend on http://localhost:8080 ..."
+Write-Host "Starting backend on http://localhost:8090 ..."
 # run-backend.ps1 finds Java and Maven itself, so neither has to be on PATH.
 $runBackend = Join-Path $PSScriptRoot "run-backend.ps1"
 Start-Process powershell -ArgumentList @(
     "-NoExit", "-ExecutionPolicy", "Bypass", "-File", "`"$runBackend`""
 )
 
-Write-Host "Starting frontend on http://localhost:5173 ..."
+Write-Host "Starting frontend on http://localhost:5180 ..."
 Start-Process powershell -ArgumentList @(
     "-NoExit", "-Command",
     "Set-Location '$frontend'; npm run dev"
 )
 
 Write-Host ""
-Write-Host "Give the backend about 30 seconds the first time, then open http://localhost:5173"
+Write-Host "Give the backend about 30 seconds the first time, then open http://localhost:5180"
 Write-Host "The first account you create becomes the admin."
