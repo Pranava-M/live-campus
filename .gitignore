@@ -17,3 +17,7 @@ backend/data/
 .DS_Store
 Thumbs.db
 *.log
+
+# end-to-end test output
+frontend/test-results/
+frontend/playwright-report/
