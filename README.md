@@ -44,7 +44,7 @@ The first account created becomes the admin. Add more admins with `ADMIN_EMAILS`
 
 ## Run it on Windows
 
-You need JDK 17+, Maven 3.9+ and Node 20+.
+You need a JDK 17 or newer and Node 20+. Maven isn't needed: `scripts\run-backend.ps1` finds Java by itself and downloads Maven on first run if it isn't installed.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\start-dev.ps1
@@ -75,7 +75,7 @@ Set these as environment variables.
 ## Tests
 
 ```powershell
-cd backend ; mvn -B verify
+powershell -ExecutionPolicy Bypass -File scripts\run-backend.ps1 -B verify
 cd frontend ; npm test
 ```
 
