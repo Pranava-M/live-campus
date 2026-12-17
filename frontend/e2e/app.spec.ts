@@ -217,6 +217,9 @@ test("a student can browse but not post, and can reset a forgotten password", as
 
   await logOut(page);
   await page.getByRole("link", { name: "Forgot password?" }).click();
+  // Wait for the new page: React Router 7 renders navigations as transitions, and the sign-in page
+  // has a "Username" field too, so filling straight away can type into the page that is leaving.
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
   await page.getByLabel("Username").fill(student.roll);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
