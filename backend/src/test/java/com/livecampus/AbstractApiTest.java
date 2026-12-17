@@ -12,6 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -27,6 +28,17 @@ abstract class AbstractApiTest {
     protected ObjectMapper json;
     @Autowired
     protected MailService mail;
+
+    /**
+     * The first account ever registered becomes ADMIN. Every test shares one database, so whichever
+     * test signs up first would otherwise turn its "student" into an admin, depending on the order
+     * JUnit happens to run the classes in. Creating the shared admin before each test makes sure
+     * admin@test.dev is always that first account.
+     */
+    @BeforeEach
+    void ensureSharedAdminIsTheFirstAccount() throws Exception {
+        admin();
+    }
 
     protected String body(Object o) throws Exception {
         return json.writeValueAsString(o);
