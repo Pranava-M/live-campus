@@ -91,3 +91,77 @@ jobs:
             frontend/test-results/
             frontend/playwright-report/
           retention-days: 14
+
+  zip-demo-linux:
+    name: Downloaded ZIP + sample video (start.sh)
+    runs-on: ubuntu-latest
+    needs: [backend, camera-agent]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the same ZIP as GitHub's "Download ZIP" and unzip it
+        run: |
+          git archive --format=zip --prefix=live-campus-main/ -o "$RUNNER_TEMP/live-campus.zip" HEAD
+          mkdir -p "$HOME/Downloads"
+          unzip -q "$RUNNER_TEMP/live-campus.zip" -d "$HOME/Downloads"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: OpenCV needs libGL on a bare Linux server
+        run: sudo apt-get install -y -qq libgl1
+      - name: Start everything in demo mode, as the README says
+        working-directory: /home/runner/Downloads/live-campus-main
+        run: nohup sh ./start.sh --demo > "$RUNNER_TEMP/start.log" 2>&1 &
+      - name: The website shows a live count from the sample video
+        run: python .github/scripts/wait_for_demo.py http://localhost:5180 2100
+      - name: Logs
+        if: always()
+        run: |
+          cat "$RUNNER_TEMP/start.log" || true
+          for f in "$HOME"/Downloads/live-campus-main/backend/data/logs/*.log; do echo "== $f"; tail -n 60 "$f"; done
+
+  zip-demo-windows:
+    name: Downloaded ZIP + sample video (Windows, start-demo.cmd)
+    runs-on: windows-latest
+    needs: [backend, camera-agent]
+    timeout-minutes: 50
+    env:
+      LIVECAMPUS_NO_PAUSE: "1"
+      LIVECAMPUS_LOG_DIR: ${{ runner.temp }}\live-campus-logs
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the same ZIP as GitHub's "Download ZIP"
+        shell: bash
+        run: git archive --format=zip --prefix=live-campus-main/ -o "$RUNNER_TEMP/live-campus.zip" HEAD
+      - name: Unzip it with Windows' own Extract All
+        shell: powershell
+        run: Expand-Archive "$env:RUNNER_TEMP\live-campus.zip" "$env:USERPROFILE\Downloads"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Double-click start-demo.cmd
+        shell: cmd
+        run: call "%USERPROFILE%\Downloads\live-campus-main\start-demo.cmd"
+      - name: The website shows a live count from the sample video
+        run: python .github/scripts/wait_for_demo.py http://localhost:5180 2400
+      - name: Logs
+        if: always()
+        shell: powershell
+        run: |
+          Get-ChildItem $env:LIVECAMPUS_LOG_DIR -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "== $($_.Name)"; Get-Content $_.FullName -Tail 60
+          }

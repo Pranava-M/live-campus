@@ -28,3 +28,6 @@ camera-agent/.venv/
 camera-agent/*.pt
 __pycache__/
 .pytest_cache/
+camera-agent/samples/
+camera-agent/.venv-unix/
+*.tsbuildinfo

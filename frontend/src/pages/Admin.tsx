@@ -90,6 +90,7 @@ function PlacesAdmin() {
 
   return (
     <div>
+      <CounterSetup />
       <div className="mb-5 flex justify-end">
         <button className="btn-primary" onClick={() => setEditing("new")}>
           <Plus className="h-4 w-4" aria-hidden /> Add a place
@@ -98,7 +99,7 @@ function PlacesAdmin() {
       {error && <ErrorNotice message={error} onRetry={() => void load()} />}
       {places !== null && places.length === 0 && (
         <EmptyState title="No places yet">
-          Add each place that has a CCTV camera: the mess, canteen, library, study rooms. You'll get a camera key to put into the camera counter program.
+          Places appear here by themselves when the camera counter starts with a camera in its settings file. You can also add one by hand and copy its camera key.
         </EmptyState>
       )}
       <ul className="flex flex-col gap-3">
@@ -152,6 +153,60 @@ function PlacesAdmin() {
       />
       <CameraKeyModal result={newKey} onClose={() => setNewKey(null)} />
     </div>
+  );
+}
+
+/**
+ * The camera counter uses this token to create its places by itself. On the computer that runs the backend the
+ * counter reads it from backend/data, so this is only needed when the counter runs on another computer.
+ */
+function CounterSetup() {
+  const toast = useToast();
+  const [token, setToken] = useState<string | null>(null);
+  const [shown, setShown] = useState(false);
+
+  async function reveal() {
+    try {
+      setToken((await api<{ token: string }>("/api/admin/camera-agent-token")).token);
+      setShown(true);
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
+  }
+
+  async function copy() {
+    if (!token) return;
+    try {
+      await navigator.clipboard.writeText(token);
+      toast("Setup token copied.");
+    } catch {
+      toast("Couldn't copy. Select the token and copy it yourself.", "error");
+    }
+  }
+
+  return (
+    <section className="mb-8 rounded-tile border border-line bg-surface p-5" aria-labelledby="counter-setup">
+      <h2 id="counter-setup" className="text-lg font-semibold">Connect CCTV cameras</h2>
+      <p className="mt-1 max-w-prose text-sm text-muted">
+        Put each camera's name and stream address in <code className="font-mono">camera-agent/cameras.json</code> and start the
+        camera counter. Each camera shows up below as a place, with no keys to copy. If the counter runs on a different computer
+        from this server, also give it the setup token as <code className="font-mono">"agent_token"</code>.
+      </p>
+      {shown && token ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <p className="min-w-0 flex-1 select-all break-all rounded-panel bg-sunken px-4 py-2.5 font-mono text-sm" aria-label="Camera setup token">
+            {token}
+          </p>
+          <button className="btn-quiet !px-4 !py-2" onClick={() => void copy()}>
+            <Copy className="h-4 w-4" aria-hidden /> Copy
+          </button>
+        </div>
+      ) : (
+        <button className="btn-quiet mt-4 !px-4 !py-2" onClick={() => void reveal()}>
+          <KeyRound className="h-4 w-4" aria-hidden /> Show setup token
+        </button>
+      )}
+    </section>
   );
 }
 

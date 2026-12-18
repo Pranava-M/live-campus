@@ -109,6 +109,39 @@ test("admin adds a camera place and the live view shows the camera's count", asy
   await expect(tile.getByText("Busy")).toBeVisible();
 });
 
+test("a camera counter with the setup token creates its own place", async ({ page, request }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(admin.email);
+  await page.getByLabel("Password", { exact: true }).fill(admin.password);
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await expect(page.getByRole("heading", { name: "Right now on campus" })).toBeVisible();
+
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Show setup token" }).click();
+  const tokenBox = page.getByLabel("Camera setup token");
+  await expect(tokenBox).toContainText("lc_agent_");
+  const token = (await tokenBox.innerText()).trim();
+  await shot(page, "04b-setup-token");
+
+  // What the camera counter does on start for a camera that only has a name and stream address.
+  const reg = await request.post("/api/camera/register", {
+    headers: { "X-Agent-Token": token },
+    data: { name: "Central library", type: "LIBRARY", capacity: 100, location: "Library block" },
+  });
+  expect(reg.ok()).toBeTruthy();
+  const { cameraKey, created } = await reg.json();
+  expect(created).toBe(true);
+  const refused = await request.post("/api/camera/register", { headers: { "X-Agent-Token": "wrong" }, data: { name: "X" } });
+  expect(refused.status()).toBe(401);
+
+  await page.goto("/");
+  const tile = page.getByRole("listitem").filter({ hasText: "Central library" });
+  await expect(tile.getByText("No camera data")).toBeVisible();
+  await request.post("/api/camera/count", { headers: { "X-Camera-Key": cameraKey }, data: { people: 12 } });
+  await expect(tile.getByText("12", { exact: true })).toBeVisible();
+  await expect(tile.getByText("12% of 100 seats")).toBeVisible();
+});
+
 test("account menu switches the theme and it is remembered", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Username").fill(admin.email);

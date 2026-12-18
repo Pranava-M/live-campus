@@ -1,7 +1,7 @@
 # Starts the Live Campus camera counter.
 # First run: makes a private Python environment in camera-agent\.venv and installs the person detector.
 # Works in Windows PowerShell 5 (no "&&" anywhere).
-#   Usage:  powershell -ExecutionPolicy Bypass -File scripts\run-camera.ps1 [--once] [--preview]
+#   Usage:  powershell -ExecutionPolicy Bypass -File scripts\run-camera.ps1 [--demo] [--once] [--preview]
 
 param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $CounterArgs)
 
@@ -35,12 +35,14 @@ function Find-Python {
     return $null
 }
 
-if (-not (Test-Path $settings)) {
+$isDemo = $CounterArgs -contains "--demo"
+if (-not $isDemo -and -not (Test-Path $settings)) {
     Copy-Item (Join-Path $agent "cameras.example.json") $settings
     Write-Host ""
     Write-Host "Created camera-agent\cameras.json. Fill it in, then run this again:" -ForegroundColor Yellow
-    Write-Host "  - source: each CCTV stream address (rtsp://...), or 0 for this computer's webcam"
-    Write-Host "  - key:    the camera key from Live Campus > Admin > Places"
+    Write-Host "  - name:   what students see, e.g. Main mess"
+    Write-Host "  - source: the camera's stream address (rtsp://...), or 0 for this computer's webcam"
+    Write-Host "Each camera shows up in Live Campus by itself. To try it without cameras, run start-demo.cmd."
     Write-Host "This file stays on this computer. It is never committed to git."
     exit 1
 }

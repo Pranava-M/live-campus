@@ -86,6 +86,15 @@ public final class Dtos {
             Integer percent,
             Instant countAt) {}
 
+    /** The camera counter asks for a place by name; it is created the first time. */
+    public record CameraRegisterRequest(
+            @NotBlank @Size(max = 100) String name,
+            PlaceType type,
+            @Size(max = 160) String location,
+            @Min(1) @Max(100000) Integer capacity) {}
+
+    public record CameraRegisterResponse(Long placeId, String name, boolean created, String cameraKey) {}
+
     public record CameraCountRequest(@NotNull @Min(0) @Max(100000) Integer people) {}
 
     public record AdminPlace(

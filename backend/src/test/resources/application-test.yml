@@ -12,6 +12,7 @@ app:
   dev-outbox-enabled: true
   admin-emails: admin@test.dev
   upload-dir: ${java.io.tmpdir}/livecampus-test-uploads
+  camera-agent-token: test-agent-token-0123456789abcdef
   # Every test request comes from the same address, so lift the limits here.
   # RateLimitTest checks the limits themselves.
   rate-limit:
