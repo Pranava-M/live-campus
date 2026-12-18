@@ -102,8 +102,9 @@ jobs:
       - name: Make the same ZIP as GitHub's "Download ZIP" and unzip it
         run: |
           git archive --format=zip --prefix=live-campus-main/ -o "$RUNNER_TEMP/live-campus.zip" HEAD
-          mkdir -p "$HOME/Downloads"
-          unzip -q "$RUNNER_TEMP/live-campus.zip" -d "$HOME/Downloads"
+          # A folder name with spaces, like a student's "Ravi Kumar" home folder.
+          mkdir -p "$HOME/My Downloads"
+          unzip -q "$RUNNER_TEMP/live-campus.zip" -d "$HOME/My Downloads"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -117,7 +118,7 @@ jobs:
       - name: OpenCV needs libGL on a bare Linux server
         run: sudo apt-get install -y -qq libgl1
       - name: Start everything in demo mode, as the README says
-        working-directory: /home/runner/Downloads/live-campus-main
+        working-directory: /home/runner/My Downloads/live-campus-main
         run: nohup sh ./start.sh --demo > "$RUNNER_TEMP/start.log" 2>&1 &
       - name: The website shows a live count from the sample video
         run: python .github/scripts/wait_for_demo.py http://localhost:5180 2100
@@ -125,7 +126,7 @@ jobs:
         if: always()
         run: |
           cat "$RUNNER_TEMP/start.log" || true
-          for f in "$HOME"/Downloads/live-campus-main/backend/data/logs/*.log; do echo "== $f"; tail -n 60 "$f"; done
+          for f in "$HOME"/"My Downloads"/live-campus-main/backend/data/logs/*.log; do echo "== $f"; tail -n 60 "$f"; done
 
   zip-demo-windows:
     name: Downloaded ZIP + sample video (Windows, start-demo.cmd)
@@ -141,9 +142,9 @@ jobs:
       - name: Make the same ZIP as GitHub's "Download ZIP"
         shell: bash
         run: git archive --format=zip --prefix=live-campus-main/ -o "$RUNNER_TEMP/live-campus.zip" HEAD
-      - name: Unzip it with Windows' own Extract All
+      - name: Unzip it with Windows' own Extract All, into a folder with spaces like "Ravi Kumar"
         shell: powershell
-        run: Expand-Archive "$env:RUNNER_TEMP\live-campus.zip" "$env:USERPROFILE\Downloads"
+        run: Expand-Archive "$env:RUNNER_TEMP\live-campus.zip" "$env:USERPROFILE\Downloads\Ravi Kumar"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -156,7 +157,7 @@ jobs:
           python-version: "3.12"
       - name: Double-click start-demo.cmd
         shell: cmd
-        run: call "%USERPROFILE%\Downloads\live-campus-main\start-demo.cmd"
+        run: call "%USERPROFILE%\Downloads\Ravi Kumar\live-campus-main\start-demo.cmd"
       - name: The website shows a live count from the sample video
         run: python .github/scripts/wait_for_demo.py http://localhost:5180 2400
       - name: Logs
