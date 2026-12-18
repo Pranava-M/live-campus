@@ -44,3 +44,6 @@ app:
   dev-outbox-enabled: false
   # Lost-and-found photos are stored here (relative to where the backend runs).
   upload-dir: ${UPLOAD_DIR:./data/uploads}
+  data-dir: ${DATA_DIR:./data}
+  # Lets the camera counter create its places by itself. Empty = generated into data-dir/camera-agent-token.txt.
+  camera-agent-token: ${CAMERA_AGENT_TOKEN:}

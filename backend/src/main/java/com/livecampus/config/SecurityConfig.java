@@ -38,7 +38,7 @@ public class SecurityConfig {
                         // A driver shares location with the secret link an admin gave them, without an account.
                         .requestMatchers("/api/drive/**").permitAll()
                         // The camera counter program proves which place it is with that place's camera key.
-                        .requestMatchers(HttpMethod.POST, "/api/camera/count").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/camera/count", "/api/camera/register").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

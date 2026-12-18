@@ -17,6 +17,29 @@ public class AppProperties {
     /** Where uploaded lost-and-found photos are kept. */
     private String uploadDir = "./data/uploads";
     private RateLimit rateLimit = new RateLimit();
+    /** Folder for local data: the H2 database, photos and the camera setup token. */
+    private String dataDir = "./data";
+    /**
+     * Lets the camera counter create its places by itself. Empty = one is generated on first start and kept in
+     * data-dir/camera-agent-token.txt, where a counter on the same computer reads it.
+     */
+    private String cameraAgentToken = "";
+
+    public String getDataDir() {
+        return dataDir;
+    }
+
+    public void setDataDir(String dataDir) {
+        this.dataDir = dataDir;
+    }
+
+    public String getCameraAgentToken() {
+        return cameraAgentToken;
+    }
+
+    public void setCameraAgentToken(String cameraAgentToken) {
+        this.cameraAgentToken = cameraAgentToken;
+    }
 
     /** Attempts allowed per window, counted per network address (and per account where it applies). */
     public static class RateLimit {

@@ -11,4 +11,6 @@ public interface PlaceRepository extends JpaRepository<Place, Long> {
     List<Place> findAllByOrderByNameAsc();
 
     Optional<Place> findByCameraKeyHash(String cameraKeyHash);
+
+    Optional<Place> findFirstByNameIgnoreCase(String name);
 }

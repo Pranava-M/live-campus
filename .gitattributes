@@ -1,0 +1,9 @@
+# Keep Windows scripts in Windows line endings and shell scripts in Unix ones,
+# including in the ZIP that GitHub's "Download ZIP" makes.
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+*.sh    text eol=lf
+mvnw    text eol=lf
+*.avi   binary
+*.png   binary
+*.pt    binary
