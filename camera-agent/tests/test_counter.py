@@ -295,3 +295,14 @@ def test_sample_download_saves_the_whole_file(tmp_path):
         assert counter.download_sample("http://127.0.0.1:9/never", target) == target
     finally:
         server.close()
+
+
+def test_main_exits_with_an_error_when_every_camera_is_refused(tmp_path, monkeypatch):
+    server = _Server(401)
+    try:
+        data = {"server": server.url, "agent_token": "lc_agent_wrong_token_wrong_token",
+                "cameras": [{"name": "Mess", "source": "rtsp://cam/1"}]}
+        monkeypatch.setattr(counter, "YoloPersonDetector", lambda model, conf: FakeDetector())
+        assert counter.main(["--config", str(write(tmp_path, data))]) == 1
+    finally:
+        server.close()
