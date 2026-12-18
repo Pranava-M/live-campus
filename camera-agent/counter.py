@@ -466,10 +466,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         log.info("Stopping.")
         for w in workers:
             w.stop.set()
+        return 0
     # With --max-counts, success means every camera sent its counts.
     if args.max_counts:
         return 0 if all(w.sent >= args.max_counts for w in workers) else 1
-    return 0
+    # Otherwise the cameras only stop by themselves when Live Campus refused them.
+    log.error("Every camera stopped. Fix the problem above and start the counter again.")
+    return 1
 
 
 if __name__ == "__main__":
