@@ -79,7 +79,9 @@ if (Test-Up "http://localhost:5180") {
     Write-Host "The website is already running on http://localhost:5180."
 } else {
     Write-Host "Starting the website on http://localhost:5180 (its own window)..."
-    Start-Part "frontend" @("-Command", "Set-Location '$frontend'; npm run dev")
+    # Doubling ' keeps a folder name like "Ravi's files" from ending the quoted path early.
+    $frontendQuoted = $frontend -replace "'", "''"
+    Start-Part "frontend" @("-Command", "Set-Location -LiteralPath '$frontendQuoted'; npm run dev")
 }
 
 Write-Host "Waiting for the backend. The first run downloads Maven and the libraries, so it can take a few minutes..."
